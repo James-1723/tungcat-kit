@@ -11,7 +11,7 @@
 
 ---
 
-## M0 — 專案骨架、設計 tokens、CI 指令（`pnpm tauri dev` 可跑）
+## M0 — 專案骨架、設計 tokens、CI 指令（`pnpm tauri dev` 可跑）✅
 
 | # | 標題 | 相依 | 負責 | 狀態 | 備註 |
 |---|---|---|---|---|---|
@@ -21,10 +21,10 @@
 | P04 | `ARCHITECTURE.md`、`PLAN.md` | — | Planner | ✅ | |
 | T01 | 前端設定檔：`package.json`、`tsconfig.json`、`vite.config.ts` | — | Pi | ✅ | Planner 小修：改用 pnpm 重裝、`packageManager` 改 pnpm@10.34.9 |
 | T02 | 前端入口：`index.html`、`main.tsx`、`App.tsx`（hello） | T01 | Pi | ✅ | |
-| T03 | Rust 骨架：`Cargo.toml`、`build.rs`、`main.rs`、`lib.rs` | P02, P03 | Pi | ⬜ | 可與 T01/T02 平行 |
-| T04 | `src/lib/format.ts` + 測試 | T01 | Pi | ⬜ | |
-| T05 | App 外框版面（TopBar / 左欄 / 舞台 / 底欄 placeholder） | T02 | Pi | ⬜ | |
-| P05 | M0 整合驗收：`pnpm install`、`pnpm check`、`pnpm tauri dev` 開出視窗 | T01–T05 | Planner | ⬜ | |
+| T03 | Rust 骨架：`Cargo.toml`、`build.rs`、`main.rs`、`lib.rs` | P02, P03 | Pi | ✅ | tauri 解析到 2.13.0 |
+| T04 | `src/lib/format.ts` + 測試 | T01 | Pi | ✅ | Planner 小修：四捨五入跨單位 |
+| T05 | App 外框版面（TopBar / 左欄 / 舞台 / 底欄 placeholder） | T02 | Pi | ✅ | |
+| P05 | M0 整合驗收：`pnpm install`、`pnpm check`、`pnpm tauri dev` 開出視窗 | T01–T05 | Planner | ✅ | **M0 完成** |
 
 ## M1 — Rust 記憶體/行程讀取 + 前端 Session 清單（無貓）
 
@@ -97,3 +97,7 @@
 （格式：`日期｜任務｜結果｜備註｜建議 commit 訊息`）
 2026-12-11｜T01｜✅ 通過（含 Planner 小修）｜Pi 用 `npm install` 產生 `package-lock.json`，且 `package.json` 多出 `packageManager: pnpm@12.28.0`（corepack 自動寫入，該版本在本機下載不完整，`pnpm` 無法執行）。Planner 刪除 `package-lock.json`、`packageManager` 改為 `pnpm@10.34.9`、以 pnpm 重裝產生 `pnpm-lock.yaml`。三個設定檔內容與規格一致。`pnpm typecheck` / `pnpm test` 通過，esbuild、tauri-cli 2.13.0 可執行。｜`chore(M0): scaffold Planner docs, design tokens, IPC contract and frontend config (T01)`
 2026-12-11｜T02｜✅ 通過｜三個檔案與規格逐字一致，無範圍外改動（`App.tsx` 用了任務允許的 `React.JSX.Element` 寫法）。`pnpm typecheck`、`pnpm build` 通過。瀏覽器實測：底色 `#F58B57` + 紙紋 multiply、面板 2px 墨框無陰影無圓角、四個字體皆載入、按鈕 hover 0ms 反轉（Cancel→墨黑、Feed→朱紅）。Planner 另新增 `.claude/launch.json`（`pnpm dev` 預覽設定）。｜`feat(M0): add frontend entry with Tangerine Brutalist hello panel (T02)`
+2026-12-11｜T03｜✅ 通過｜四個檔案與規格一致，`ipc.rs` 未被改動。`cargo fmt --check`、`cargo check` 通過；`cargo test` ipc 契約 3/3。Cargo.lock 解析到 tauri 2.13.0。報告的「驗收指令輸出」是空的（下次要求貼真實輸出）。｜`feat(M0): add Tauri v2 Rust skeleton wired to IPC contract (T03)`
+2026-12-11｜T04｜✅ 通過（含 Planner 小修）｜三個函式與規格一致，原測試 18/18。Planner 補測邊界值發現 `formatBytes(1024² − 1)` 顯示 `1024.0 KB`（規格沒寫四捨五入跨單位，屬 Planner 規格漏洞）；已在 `format.ts` 加 6 行進位處理、`format.test.ts` 加 1 個測試，現 19/19。報告驗收輸出同樣是空的。｜`feat(M0): add byte/percent formatting utils with tests (T04)`
+2026-12-11｜T05｜✅ 通過｜`App.tsx` 與規格一致，只改這一個檔案。`pnpm typecheck`、`pnpm build` 通過。瀏覽器 1200×780 實測：頂欄 64 / 底欄 56 / 左欄 320，地面線距底 15.3%，卡片 hover 0ms 反轉、鎖住卡片透明虛線框且 hover 不變、`cursor: not-allowed`；960×640 無整頁捲軸。｜`feat(M0): add four-region app shell layout with placeholder sessions (T05)`
+2026-12-11｜P05｜✅ M0 完成｜`pnpm check` 全綠（vitest 19/19、cargo test 3/3）。`pnpm tauri dev`：Vite 1420 啟動、Rust 編譯完成、`target/debug/tungcat` 執行並建立一般視窗，log 無 panic / error。（視窗截圖因 Claude App 中途結束未取得；畫面內容已在瀏覽器驗證。）｜（併入上面三個 commit，或合成一個：`feat(M0): complete project skeleton (T03–T05)`）

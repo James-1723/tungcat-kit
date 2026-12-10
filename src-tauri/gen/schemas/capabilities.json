@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"TungCat main window: core APIs only (events + window). App commands are allowed by default.","local":true,"windows":["main"],"permissions":["core:default"]}}
