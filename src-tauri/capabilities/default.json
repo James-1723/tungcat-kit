@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "TungCat main window: core APIs only (events + window). App commands are allowed by default.",
+  "windows": ["main"],
+  "permissions": ["core:default"]
+}

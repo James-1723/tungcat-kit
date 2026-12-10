@@ -1,0 +1,7 @@
+/* App 唯一的 CSS 入口，由 src/main.tsx 匯入。Planner 維護，Executor 不要修改。 */
+@import "@fontsource/archivo-black/400.css";
+@import "@fontsource/space-grotesk/500.css";
+@import "@fontsource/space-grotesk/700.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "tailwindcss";
+@import "./theme.css";

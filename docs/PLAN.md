@@ -1,0 +1,98 @@
+# TungCat — PLAN
+
+> Planner 維護。每個任務完成並審查通過後在這裡標 ✅。
+> 狀態：⬜ 待辦　🟡 進行中（已交給 Pi）　🔍 待審　🔧 修正中（有 fix 任務）　✅ 完成
+> 負責：**Pi** = Executor（照 `tasks/Txx-*.md` 做）；**Planner** = Claude Code 自己做（任務編號 `Pxx`，不寫任務檔）。
+> 任務檔只寫到目前里程碑；下一個里程碑的任務檔在前一個里程碑審完後才寫。
+
+## 前置（Cam 手動，一次性）
+- [x] pnpm：corepack shim（`/usr/local/bin/pnpm`），版本由 `package.json` 的 `packageManager: pnpm@10.34.9` 固定。
+- [x] Rust 1.100 + `aarch64-apple-darwin`、Xcode 已安裝（2026-12-11 確認）。
+
+---
+
+## M0 — 專案骨架、設計 tokens、CI 指令（`pnpm tauri dev` 可跑）
+
+| # | 標題 | 相依 | 負責 | 狀態 | 備註 |
+|---|---|---|---|---|---|
+| P01 | Tangerine Brutalist → `DESIGN_TOKENS.md`、`theme.css`、`index.css` | — | Planner | ✅ | 依 Tasteboard board v3 重寫（2026-12-11）；Tailwind CLI 編譯 + 瀏覽器預覽確認 |
+| P02 | IPC 契約 `ipc.rs` / `ipc.ts` | — | Planner | ✅ | Rust 序列化測試 3/3、TS strict 通過 |
+| P03 | `tauri.conf.json`、`capabilities/default.json`、`icons/`、`.gitignore` | — | Planner | ✅ | `dragDropEnabled:false`；CSP 先 `null`，M4 收緊（P11） |
+| P04 | `ARCHITECTURE.md`、`PLAN.md` | — | Planner | ✅ | |
+| T01 | 前端設定檔：`package.json`、`tsconfig.json`、`vite.config.ts` | — | Pi | ✅ | Planner 小修：改用 pnpm 重裝、`packageManager` 改 pnpm@10.34.9 |
+| T02 | 前端入口：`index.html`、`main.tsx`、`App.tsx`（hello） | T01 | Pi | ⬜ | |
+| T03 | Rust 骨架：`Cargo.toml`、`build.rs`、`main.rs`、`lib.rs` | P02, P03 | Pi | ⬜ | 可與 T01/T02 平行 |
+| T04 | `src/lib/format.ts` + 測試 | T01 | Pi | ⬜ | |
+| T05 | App 外框版面（TopBar / 左欄 / 舞台 / 底欄 placeholder） | T02 | Pi | ⬜ | |
+| P05 | M0 整合驗收：`pnpm install`、`pnpm check`、`pnpm tauri dev` 開出視窗 | T01–T05 | Planner | ⬜ | |
+
+## M1 — Rust 記憶體/行程讀取 + 前端 Session 清單（無貓）
+
+| # | 標題 | 相依 | 負責 | 狀態 | 備註 |
+|---|---|---|---|---|---|
+| T06 | 加 `sysinfo`/`libc`/`plist` 依賴；`process/mod.rs`：`ProcInfo` + `collect_processes` | T03 | Pi | ⬜ | 提醒：sysinfo 記憶體已是 bytes |
+| T07 | `safety.rs`：`lock_reason()` 純函式 + 測試 | T06 | Pi | ⬜ | Planner 審查（安全） |
+| T08 | `process/bundle.rs`：`app_bundle_root()` + `read_bundle_info()` + 測試 | T06 | Pi | ⬜ | |
+| T09 | `process/group.rs`：`group_sessions()` 純函式 + 測試 | T07, T08 | Pi | ⬜ | |
+| T10 | `memory.rs`：`host_statistics64` + 壓力 sysctl → `MemoryStats` | T03 | Pi | ⬜ | |
+| T11 | `state.rs` + `error.rs` | T03 | Pi | ⬜ | |
+| T12 | `poller.rs` + `commands.rs`（get_snapshot / set_poll_interval）+ `lib.rs` 接線 | T09, T10, T11 | Pi | ⬜ | |
+| T13 | `src/lib/api.ts`：型別化 `call()` / `onSnapshot()` | T01 | Pi | ⬜ | |
+| T14 | `src/state/store.ts`（snapshot、search）+ 測試；加 `zustand@5.1.0` | T01 | Pi | ⬜ | |
+| T15 | `hooks/useSnapshotListener.ts` | T13, T14 | Pi | ⬜ | |
+| T16 | `SessionCard.tsx`（含鎖住樣式、首字母圖示） | T04, T05 | Pi | ⬜ | |
+| T17 | `SessionList.tsx`（搜尋、排序、空狀態） | T14, T16 | Pi | ⬜ | |
+| T18 | `TopBar.tsx`（已用/總量文字）+ `App.tsx` 接上清單與 listener | T15, T17 | Pi | ⬜ | |
+| P06 | M1 整合驗收：與「活動監視器」比對數字誤差、閒置 CPU | T06–T18 | Planner | ⬜ | |
+
+## M2 — Cat A 移植 + 播放器（idle / 舔毛 / 伸懶腰）
+
+| # | 標題 | 相依 | 負責 | 狀態 | 備註 |
+|---|---|---|---|---|---|
+| P07 | 複製 `reference/catA.ts` → `src/sprites/catA.ts`、`catA.test.ts`、`SPRITES.md` | T01 | Planner | ⬜ | 像素一字不改（prompt 03） |
+| T19 | `cat/drawFrame.ts` 純函式 + 測試（mock ctx） | P07 | Pi | ⬜ | |
+| T20 | `cat/CatAnimator.ts`（play / update / currentFrame）+ 測試 | P07 | Pi | ⬜ | 不碰 DOM |
+| T21 | `cat/idleScheduler.ts`（6–15 秒隨機插 lick/stretch）+ 測試 | T20 | Pi | ⬜ | 注入 random 以便測試 |
+| T22 | `cat/ParticleSystem.ts`（cacheBlock：重力、彈跳、堆疊、淡出）+ 測試 | P07 | Pi | ⬜ | 顏色用調色盤 C / c |
+| T23 | `CatStage.tsx`：canvas、resize、DPR、地面線、整數倍放大、idle 循環 | T19–T21, T05 | Pi | ⬜ | 視窗隱藏時停 rAF |
+
+## M3 — 拖曳餵貓 + 確認 + 結束行程 + 吐快取動畫
+
+| # | 標題 | 相依 | 負責 | 狀態 | 備註 |
+|---|---|---|---|---|---|
+| T24 | `lib/hitTest.ts` + 測試 | T01 | Pi | ⬜ | |
+| T25 | store 擴充：drag / catRect / feed / catCue / reclaimed / log + 測試 | T14 | Pi | ⬜ | |
+| T26 | `hooks/usePointerDrag.ts` + `DragGhost.tsx` | T24, T25 | Pi | ⬜ | 不用 HTML5 DnD |
+| T27 | `SessionCard`/`SessionList` 接拖曳；`CatStage` 回報 catRect、hover → eat 第 1 格 | T23, T26 | Pi | ⬜ | |
+| T28 | `killer.rs`：SIGTERM→等 3 秒→survivors；SIGKILL；每 pid 重跑 safety + 測試 | T07, T12 | Pi | ⬜ | **Planner 安全審查必做** |
+| T29 | `commands.rs`：`terminate_session` / `force_kill_session`（async）+ 註冊 | T28 | Pi | ⬜ | **Planner 安全審查必做** |
+| T30 | `ConfirmDialog.tsx`（Esc 取消、focus 在取消） | T05 | Pi | ⬜ | |
+| T31 | `FeedFlow.tsx`：確認 → terminate → 是否強制 → 回報 | T25, T29, T30 | Pi | ⬜ | |
+| T32 | `CatStage` 處理 eat / vomit（index 5 噴粒子，數量 ∝ MB）/ confused（問號） | T22, T27, T31 | Pi | ⬜ | |
+| P08 | M3 安全審查（PRD §7 全條）+ 實機餵食測試（用 `sleep` 假 App） | T28–T32 | Planner | ⬜ | |
+
+## M4 — 打磨：壓力條、事件紀錄、打包 `.dmg`
+
+| # | 標題 | 相依 | 負責 | 狀態 | 備註 |
+|---|---|---|---|---|---|
+| T33 | `PressureBar.tsx`（normal/warning/critical 配色）接進 TopBar | T18 | Pi | ⬜ | |
+| T34 | `EventLog.tsx` + `BottomBar.tsx`（已回收 XX MB） | T25 | Pi | ⬜ | |
+| T35 | `icon.rs`：`.icns` → PNG data URL + `get_session_icon` | T12 | Pi | ⬜ | 依賴版本由 Planner 指定 |
+| T36 | `SessionCard` 取圖示並快取（失敗用首字母） | T35, T16 | Pi | ⬜ | |
+| P09 | 效能檢查：閒置 CPU < 2%、App 記憶體 < 150 MB；必要時開 fix 任務 | T33–T36 | Planner | ⬜ | |
+| P10 | 收緊 CSP（`tauri.conf.json`） | T36 | Planner | ⬜ | |
+| P11 | `pnpm tauri build` 產出 `.dmg`；提醒 Cat A 外型授權（PIXTA 參考）確認 | P09, P10 | Planner | ⬜ | |
+
+## M5 — 選做：只吃快取、選單列圖示
+
+| # | 標題 | 相依 | 負責 | 狀態 | 備註 |
+|---|---|---|---|---|---|
+| T37 | `cache.rs`：`get_cache_info` / `trash_cache`（`trash` crate，只移到垃圾桶） | T12 | Pi | ⬜ | Planner 安全審查 |
+| T38 | 卡片右鍵選單「只吃快取」+ 確認流程 | T37, T31 | Pi | ⬜ | |
+| P12 | 選單列（tray）圖示：`tauri.conf.json` / capabilities | M4 | Planner | ⬜ | |
+
+---
+
+## 審查紀錄
+（格式：`日期｜任務｜結果｜備註｜建議 commit 訊息`）
+2026-12-11｜T01｜✅ 通過（含 Planner 小修）｜Pi 用 `npm install` 產生 `package-lock.json`，且 `package.json` 多出 `packageManager: pnpm@12.28.0`（corepack 自動寫入，該版本在本機下載不完整，`pnpm` 無法執行）。Planner 刪除 `package-lock.json`、`packageManager` 改為 `pnpm@10.34.9`、以 pnpm 重裝產生 `pnpm-lock.yaml`。三個設定檔內容與規格一致。`pnpm typecheck` / `pnpm test` 通過，esbuild、tauri-cli 2.13.0 可執行。｜`chore(M0): scaffold Planner docs, design tokens, IPC contract and frontend config (T01)`

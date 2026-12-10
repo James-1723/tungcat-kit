@@ -1,0 +1,268 @@
+/*
+ * TungCat — Tangerine Brutalist theme (Tailwind CSS v4)
+ * 來源：Tasteboard「Tangerine Brutalist」v3。規格見 docs/DESIGN_TOKENS.md。
+ * Planner 維護，Executor 不要修改。由 src/styles/index.css 在 `@import "tailwindcss";` 之後匯入。
+ *
+ * 注意：Tailwind 會依屬性數量重排 utility，不能靠先後順序覆蓋。
+ * 所以「變體／修飾」utility（brut-btn-*、brut-card-locked、brut-card-placeholder）用 !important。
+ */
+
+@theme {
+  /* ---- 清空預設刻度：本風格 0 圓角、0 陰影 ---- */
+  --radius-*: initial;
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+
+  /* ---- 色票（board 四色 + 推導） ---- */
+  --color-ground: #f58b57;
+  --color-ink: #0c0b0a;
+  --color-paper: #f5f2eb;
+  --color-stamp: #d9381e;
+  --color-ink-soft: #3a3632;
+  --color-mute: #bdb6aa;
+  --color-cache: #5c8eb3;
+  --color-cache-light: #9cc7e4;
+
+  /* ---- 字體 ---- */
+  --font-display: "Archivo Black", "Arial Black", system-ui, sans-serif;
+  --font-sans: "Space Grotesk", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+
+  /* ---- 字級（board：display / subhead / body / meta；推導：title / figure / data） ---- */
+  --text-display: 3.25rem; /* 52 */
+  --text-display--line-height: 2.875rem; /* 46 */
+  --text-display--letter-spacing: -0.04em;
+  --text-title: 1.375rem; /* 22 */
+  --text-title--line-height: 1.5rem;
+  --text-title--letter-spacing: -0.02em;
+  --text-figure: 1.75rem; /* 28 */
+  --text-figure--line-height: 1.75rem;
+  --text-figure--letter-spacing: -0.02em;
+  --text-subhead: 1.5rem; /* 24 */
+  --text-subhead--line-height: 1.75rem;
+  --text-subhead--letter-spacing: -0.02em;
+  --text-body: 0.9375rem; /* 15 */
+  --text-body--line-height: 1.375rem; /* 22 */
+  --text-meta: 0.6875rem; /* 11 */
+  --text-meta--line-height: 1rem; /* 16 */
+  --text-meta--letter-spacing: 0.08em;
+  --text-data: 0.8125rem; /* 13 */
+  --text-data--line-height: 1.125rem;
+}
+
+/* ---------- 基底 ---------- */
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    background-color: var(--color-ground);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: var(--text-body--line-height);
+    font-weight: 500;
+    -webkit-font-smoothing: antialiased;
+    user-select: none;
+    -webkit-user-select: none;
+    overflow: hidden;
+  }
+  input,
+  textarea {
+    user-select: text;
+    -webkit-user-select: text;
+  }
+  /* 0ms 反轉：全域關掉 UI 過場 */
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+  }
+}
+
+/* ---------- 標記 ---------- */
+
+/* 01 · Paper Grain：14% 灰階雜訊，與底色 multiply。加在 bg-ground 的大區塊上。 */
+@utility grain {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.14'/%3E%3C/svg%3E");
+  background-blend-mode: multiply;
+}
+
+/* 04 · Strict 90° Corner：拖曳目標的四角直角標記（需要父層 position: relative） */
+@utility brut-target {
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 12px;
+    pointer-events: none;
+    background:
+      linear-gradient(var(--color-ink), var(--color-ink)) top left / 28px 2px no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) top left / 2px 28px no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) top right / 28px 2px no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) top right / 2px 28px no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) bottom left / 28px 2px no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) bottom left / 2px 28px no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) bottom right / 28px 2px no-repeat,
+      linear-gradient(var(--color-ink), var(--color-ink)) bottom right / 2px 28px no-repeat;
+  }
+}
+
+/* ---------- 面板 / 對話框 / 輸入框 ---------- */
+
+@utility brut-panel {
+  background-color: var(--color-paper);
+  border: 2px solid var(--color-ink);
+}
+
+@utility brut-dialog {
+  background-color: var(--color-paper);
+  border: 2px solid var(--color-ink);
+}
+
+@utility brut-input {
+  height: 2.25rem;
+  padding-inline: 0.75rem;
+  background-color: var(--color-paper);
+  border: 2px solid var(--color-ink);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  &::placeholder {
+    color: var(--color-ink-soft);
+  }
+  &:focus {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+}
+
+/* ---------- 按鈕：brut-btn + 一個變體 ---------- */
+
+@utility brut-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  height: 2.25rem;
+  padding-inline: 0.875rem;
+  border: 2px solid var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 0.8125rem;
+  line-height: 1;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  &:focus-visible {
+    outline: 2px solid var(--color-ink);
+    outline-offset: 2px;
+  }
+  &:disabled {
+    cursor: not-allowed;
+  }
+}
+
+/* 主要：墨黑底 tangerine 字 → hover 反轉 */
+@utility brut-btn-ink {
+  background-color: var(--color-ink) !important;
+  color: var(--color-ground) !important;
+  &:hover:not(:disabled) {
+    background-color: var(--color-ground) !important;
+    color: var(--color-ink) !important;
+  }
+}
+
+/* 外框：透明露出 tangerine → hover 墨黑底 */
+@utility brut-btn-outline {
+  background-color: transparent !important;
+  color: var(--color-ink) !important;
+  &:hover:not(:disabled) {
+    background-color: var(--color-ink) !important;
+    color: var(--color-ground) !important;
+  }
+}
+
+/* 紙：紙白底 → hover 墨黑底紙白字 */
+@utility brut-btn-paper {
+  background-color: var(--color-paper) !important;
+  color: var(--color-ink) !important;
+  &:hover:not(:disabled) {
+    background-color: var(--color-ink) !important;
+    color: var(--color-paper) !important;
+  }
+}
+
+/* 危險：墨黑底紙白字 + 字前朱紅方塊 → hover 朱紅底墨黑字 */
+@utility brut-btn-danger {
+  background-color: var(--color-ink) !important;
+  color: var(--color-paper) !important;
+  &::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    background-color: var(--color-stamp);
+  }
+  &:hover:not(:disabled) {
+    background-color: var(--color-stamp) !important;
+    color: var(--color-ink) !important;
+  }
+  &:hover:not(:disabled)::before {
+    background-color: var(--color-ink);
+  }
+}
+
+/* disabled 一律：紙白底、虛線框、次要字色、不反轉 */
+@layer components {
+  .brut-btn:disabled,
+  .brut-btn:disabled:hover {
+    background-color: var(--color-paper) !important;
+    color: var(--color-ink-soft) !important;
+    border-style: dashed;
+  }
+}
+
+/* ---------- Session 卡片 ---------- */
+
+@utility brut-card {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  border: 2px solid var(--color-ink);
+  padding: 0.75rem;
+  cursor: grab;
+  &:hover {
+    background-color: var(--color-ink);
+    color: var(--color-paper);
+  }
+}
+
+/* 反轉狀態（拖曳分身、被選取）——與 hover 外觀相同 */
+@utility brut-card-inverted {
+  background-color: var(--color-ink) !important;
+  color: var(--color-paper) !important;
+}
+
+/* 鎖住：透明露出 tangerine、虛線框、不反轉 */
+@utility brut-card-locked {
+  background-color: transparent !important;
+  color: var(--color-ink) !important;
+  border-style: dashed !important;
+  cursor: not-allowed !important;
+}
+
+/* 拖曳中留在原位的空位 */
+@utility brut-card-placeholder {
+  background-color: transparent !important;
+  border-style: dashed !important;
+  & > * {
+    visibility: hidden;
+  }
+}
+
+/* canvas 像素放大不模糊 */
+@utility pixelated {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
