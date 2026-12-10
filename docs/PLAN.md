@@ -20,7 +20,7 @@
 | P03 | `tauri.conf.json`、`capabilities/default.json`、`icons/`、`.gitignore` | — | Planner | ✅ | `dragDropEnabled:false`；CSP 先 `null`，M4 收緊（P11） |
 | P04 | `ARCHITECTURE.md`、`PLAN.md` | — | Planner | ✅ | |
 | T01 | 前端設定檔：`package.json`、`tsconfig.json`、`vite.config.ts` | — | Pi | ✅ | Planner 小修：改用 pnpm 重裝、`packageManager` 改 pnpm@10.34.9 |
-| T02 | 前端入口：`index.html`、`main.tsx`、`App.tsx`（hello） | T01 | Pi | ⬜ | |
+| T02 | 前端入口：`index.html`、`main.tsx`、`App.tsx`（hello） | T01 | Pi | ✅ | |
 | T03 | Rust 骨架：`Cargo.toml`、`build.rs`、`main.rs`、`lib.rs` | P02, P03 | Pi | ⬜ | 可與 T01/T02 平行 |
 | T04 | `src/lib/format.ts` + 測試 | T01 | Pi | ⬜ | |
 | T05 | App 外框版面（TopBar / 左欄 / 舞台 / 底欄 placeholder） | T02 | Pi | ⬜ | |
@@ -96,3 +96,4 @@
 ## 審查紀錄
 （格式：`日期｜任務｜結果｜備註｜建議 commit 訊息`）
 2026-12-11｜T01｜✅ 通過（含 Planner 小修）｜Pi 用 `npm install` 產生 `package-lock.json`，且 `package.json` 多出 `packageManager: pnpm@12.28.0`（corepack 自動寫入，該版本在本機下載不完整，`pnpm` 無法執行）。Planner 刪除 `package-lock.json`、`packageManager` 改為 `pnpm@10.34.9`、以 pnpm 重裝產生 `pnpm-lock.yaml`。三個設定檔內容與規格一致。`pnpm typecheck` / `pnpm test` 通過，esbuild、tauri-cli 2.13.0 可執行。｜`chore(M0): scaffold Planner docs, design tokens, IPC contract and frontend config (T01)`
+2026-12-11｜T02｜✅ 通過｜三個檔案與規格逐字一致，無範圍外改動（`App.tsx` 用了任務允許的 `React.JSX.Element` 寫法）。`pnpm typecheck`、`pnpm build` 通過。瀏覽器實測：底色 `#F58B57` + 紙紋 multiply、面板 2px 墨框無陰影無圓角、四個字體皆載入、按鈕 hover 0ms 反轉（Cancel→墨黑、Feed→朱紅）。Planner 另新增 `.claude/launch.json`（`pnpm dev` 預覽設定）。｜`feat(M0): add frontend entry with Tangerine Brutalist hello panel (T02)`
