@@ -55,14 +55,16 @@ export const CAT_A_ANIMATIONS: Readonly<Record<ActionId, Animation>>;
 | 待機 | `idle` 循環；每 **6–15 秒**（均勻隨機）插播一次 `lick` 或 `stretch`（各 50%），播完回到 `idle` | M2 |
 | 拖曳的卡片 hover 到貓身上 | `hold('eat', 1)`：停在低頭張嘴那一格 | M3 |
 | 拖離貓 / 取消確認 | 回到 `idle` | M3 |
-| 確認餵食 | 播完整 `eat` 一次 | M3 |
+| 確認餵食（後端等待中，最多 3 秒） | `eat` **循環** | M3 |
 | 行程結束成功 | 播 `vomit`，在 **index 5** 呼叫 `particles.spawn(n, …)` 噴出快取方塊；播完回 `idle` | M3 |
-| 行程結束失敗 | 回 `idle`，貓頭上顯示問號（DOM 疊在 canvas 上） | M3 |
+| 行程結束失敗／回收 0 | 回 `idle`，貓頭上顯示像素問號 1.8 秒（canvas 內用 `drawFrame` 畫 `QUESTION_GLYPH`，左上角在 sprite 格 (10, −6)） | M3 |
 
 插播計時只在 `idle` 播放時累加；插播中、hover 中都不計時。
 
 ## 6. 快取方塊粒子（`src/cat/ParticleSystem.ts`）
 - 一顆方塊 = 一個 `size × size` 的正方形（`size` = 貓的 `scale`，即一個貓像素大小）。
 - 從貓嘴附近噴出，往左上飛，受重力落下，落地反彈數次後靜止，**同一欄會往上疊**；靜止 1.5 秒後 0.8 秒內淡出並移除。
-- 數量 ∝ 回收的 MB（M3 決定公式），上限 120 顆。
+- 數量 ∝ 回收的 MB：`clamp(round(bytes / 16 MB), 4, 80)`（`cat/feedFx.ts` 的 `particleCount`）；系統總上限 120 顆。
+- 噴出點 = vomit 第 5 格的嘴：sprite 格 (6, 11)（`CAT_MOUTH`），即 `x + 6 × scale, y + 11 × scale`。
+- 地面 = `y + 19 × scale`（與貓腳底同一條線），resize 時 `setGround`。
 - 顏色 `C` / `c` 交替。

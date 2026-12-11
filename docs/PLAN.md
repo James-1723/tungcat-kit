@@ -64,37 +64,47 @@
 
 ## M3 — 拖曳餵貓 + 確認 + 結束行程 + 吐快取動畫
 
+> 任務檔已寫（2026-12-11）。Planner 先在 scratch 寫參考實作：Rust 56 個測試全過、clippy 無警告（含真的開 `sleep` 子行程測 SIGTERM / 倖存者 / SIGKILL / 拒絕自己與 pid ≤ 1），並把 T32 → T33 的任務程式碼逐段貼回驗證 fmt/clippy/test；前端 tsc 通過、測試 82 個全過，瀏覽器實測拖曳、hover 張嘴、確認框（focus 在取消、Esc／Enter 都是取消）、吃掉後吐方塊堆疊、Spotify 強制結束、node 失敗問號。
+> 原規劃的 T24–T32 拆細成 T24–T36（每個任務 1–3 個檔案），M4／M5 編號順延 4。
+> **執行順序**（同一波可平行）：
+> ① T24、T26、T28、T32 → ② T25（要 T24）、T33（要 T32）→ ③ T27（要 T25、T26）、T29（要 T25）、T34（要 T33）→ ④ T30（要 T29）→ ⑤ T31（要 T25，T30 之後才好手測）、T35（要 T27、T28、T30）→ ⑥ T36（要 T31、T35）
+> 會改到同一個檔案的任務已排成先後：`App.tsx` T30 → T35；`CatStage.tsx` T31 → T36；`killer.rs` T32 → T33。
+
 | # | 標題 | 相依 | 負責 | 狀態 | 備註 |
 |---|---|---|---|---|---|
-| T24 | `lib/hitTest.ts` + 測試 | T01 | Pi | ⬜ | |
-| T25 | store 擴充：drag / catRect / feed / catCue / reclaimed / log + 測試 | T14 | Pi | ⬜ | |
-| T26 | `hooks/usePointerDrag.ts` + `DragGhost.tsx` | T24, T25 | Pi | ⬜ | 不用 HTML5 DnD |
-| T27 | `SessionCard`/`SessionList` 接拖曳；`CatStage` 回報 catRect、hover → eat 第 1 格 | T23, T26 | Pi | ⬜ | |
-| T28 | `killer.rs`：SIGTERM→等 3 秒→survivors；SIGKILL；每 pid 重跑 safety + 測試 | T07, T12 | Pi | ⬜ | **Planner 安全審查必做** |
-| T29 | `commands.rs`：`terminate_session` / `force_kill_session`（async）+ 註冊 | T28 | Pi | ⬜ | **Planner 安全審查必做** |
-| T30 | `ConfirmDialog.tsx`（Esc 取消、focus 在取消） | T05 | Pi | ⬜ | |
-| T31 | `FeedFlow.tsx`：確認 → terminate → 是否強制 → 回報 | T25, T29, T30 | Pi | ⬜ | |
-| T32 | `CatStage` 處理 eat / vomit（index 5 噴粒子，數量 ∝ MB）/ confused（問號） | T22, T27, T31 | Pi | ⬜ | |
-| P08 | M3 安全審查（PRD §7 全條）+ 實機餵食測試（用 `sleep` 假 App） | T28–T32 | Planner | ⬜ | |
+| T24 | `lib/hitTest.ts`：`pointInRect`、`catHitRect` + 測試 | — | Pi | ⬜ | |
+| T25 | store 擴充：drag / catRect / feed / catCue / reclaimed / log + 測試 | T24 | Pi | ⬜ | 拖曳判定在 store 裡 |
+| T26 | `api.ts`：`terminateSession` / `forceKillSession` + 瀏覽器假資料 | — | Pi | ⬜ | 假資料：Spotify 有倖存者、node 失敗 |
+| T27 | `state/feed.ts` 餵食流程（確認 → TERM → 問強制 → 收尾）+ 測試 | T25, T26 | Pi | ⬜ | api 可注入 |
+| T28 | `ConfirmDialog.tsx`（focus 在取消、Esc 取消、Enter 不確認） | — | Pi | ⬜ | |
+| T29 | `hooks/usePointerDrag.ts` + `DragGhost.tsx` | T25 | Pi | ⬜ | 不用 HTML5 DnD |
+| T30 | `SessionCard` 接拖曳；`App` 掛 `DragGhost` | T29 | Pi | ⬜ | |
+| T31 | `CatStage`（一）：回報 catRect、hover → eat 第 1 格、`brut-target` | T24, T25 | Pi | ⬜ | |
+| T32 | `killer.rs`（一）：`belongs_to` / `plan_kill` 純函式 + `process::read_procs` | — | Pi | ⬜ | **Planner 安全審查必做** |
+| T33 | `killer.rs`（二）：`send_signal`（擋 pid ≤ 1）/ `wait_for_exit` / `execute` + 真子行程測試 | T32 | Pi | ⬜ | **Planner 安全審查必做** |
+| T34 | `commands.rs`：async `terminate_session` / `force_kill_session` + 註冊 | T33 | Pi | ⬜ | **Planner 安全審查必做** |
+| T35 | `FeedFlow.tsx` + 底欄顯示回收量／最新紀錄 | T27, T28, T30 | Pi | ⬜ | |
+| T36 | `cat/feedFx.ts` + `CatStage`（二）：eat 循環、vomit index 5 噴方塊（16 MB 一顆，4–80）、confused 問號 | T22, T31, T35 | Pi | ⬜ | |
+| P08 | M3 安全審查（PRD §7 全條）+ 實機餵食測試（用 `sleep` 假 App） | T32–T36 | Planner | ⬜ | |
 
 ## M4 — 打磨：壓力條、事件紀錄、打包 `.dmg`
 
 | # | 標題 | 相依 | 負責 | 狀態 | 備註 |
 |---|---|---|---|---|---|
-| T33 | `PressureBar.tsx`（normal/warning/critical 配色）接進 TopBar | T18 | Pi | ⬜ | |
-| T34 | `EventLog.tsx` + `BottomBar.tsx`（已回收 XX MB） | T25 | Pi | ⬜ | |
-| T35 | `icon.rs`：`.icns` → PNG data URL + `get_session_icon` | T12 | Pi | ⬜ | 依賴版本由 Planner 指定 |
-| T36 | `SessionCard` 取圖示並快取（失敗用首字母） | T35, T16 | Pi | ⬜ | |
-| P09 | 效能檢查：閒置 CPU < 2%、App 記憶體 < 150 MB；必要時開 fix 任務 | T33–T36 | Planner | ⬜ | |
-| P10 | 收緊 CSP（`tauri.conf.json`） | T36 | Planner | ⬜ | |
+| T37 | `PressureBar.tsx`（normal/warning/critical 配色）接進 TopBar | T18 | Pi | ⬜ | |
+| T38 | `EventLog.tsx` + `BottomBar.tsx`（已回收 XX MB）；取代 T35 暫放在 `App.tsx` 底欄的寫法 | T25, T35 | Pi | ⬜ | |
+| T39 | `icon.rs`：`.icns` → PNG data URL + `get_session_icon` | T12 | Pi | ⬜ | 依賴版本由 Planner 指定 |
+| T40 | `SessionCard` 取圖示並快取（失敗用首字母） | T39, T16 | Pi | ⬜ | |
+| P09 | 效能檢查：閒置 CPU < 2%、App 記憶體 < 150 MB；必要時開 fix 任務 | T37–T40 | Planner | ⬜ | |
+| P10 | 收緊 CSP（`tauri.conf.json`） | T40 | Planner | ⬜ | |
 | P11 | `pnpm tauri build` 產出 `.dmg`；提醒 Cat A 外型授權（PIXTA 參考）確認 | P09, P10 | Planner | ⬜ | |
 
 ## M5 — 選做：只吃快取、選單列圖示
 
 | # | 標題 | 相依 | 負責 | 狀態 | 備註 |
 |---|---|---|---|---|---|
-| T37 | `cache.rs`：`get_cache_info` / `trash_cache`（`trash` crate，只移到垃圾桶） | T12 | Pi | ⬜ | Planner 安全審查 |
-| T38 | 卡片右鍵選單「只吃快取」+ 確認流程 | T37, T31 | Pi | ⬜ | |
+| T41 | `cache.rs`：`get_cache_info` / `trash_cache`（`trash` crate，只移到垃圾桶） | T12 | Pi | ⬜ | Planner 安全審查 |
+| T42 | 卡片右鍵選單「只吃快取」+ 確認流程 | T41, T35 | Pi | ⬜ | |
 | P12 | 選單列（tray）圖示：`tauri.conf.json` / capabilities | M4 | Planner | ⬜ | |
 
 ---

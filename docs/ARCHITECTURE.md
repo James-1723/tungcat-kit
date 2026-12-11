@@ -41,9 +41,10 @@ tungcat-kit/
 │   │   ├── format.ts               # formatBytes / formatPercent 等純函式
 │   │   ├── api.ts                  # 型別化的 invoke / listen 包裝（瀏覽器中改用假資料）
 │   │   ├── mockSnapshot.ts         # 瀏覽器開發用的假 MemorySnapshot
-│   │   └── hitTest.ts              # 點是否落在矩形內等純函式
+│   │   └── hitTest.ts              # pointInRect、catHitRect（貓身在視窗中的矩形）
 │   ├── state/
-│   │   └── store.ts                # Zustand store（§4）
+│   │   ├── store.ts                # Zustand store（§4）
+│   │   └── feed.ts                 # 餵食流程（確認 → TERM → 問強制 → 收尾），api 可注入
 │   ├── hooks/
 │   │   ├── useSnapshotListener.ts  # 啟動時 get_snapshot + listen(EVENTS.snapshot)
 │   │   └── usePointerDrag.ts       # 卡片拖曳（pointer events）
@@ -55,7 +56,8 @@ tungcat-kit/
 │   │   ├── CatAnimator.ts          # 動畫狀態機（play/update/currentFrame）
 │   │   ├── idleScheduler.ts        # 6–15 秒隨機插入 lick / stretch
 │   │   ├── ParticleSystem.ts       # 快取方塊粒子（重力、彈跳、堆疊、淡出）
-│   │   └── layout.ts               # 整數倍放大、貼地、置中（純函式）
+│   │   ├── layout.ts               # 整數倍放大、貼地、置中（純函式）
+│   │   └── feedFx.ts               # 方塊數量公式、嘴巴位置、問號像素字
 │   └── components/
 │       ├── TopBar.tsx              # logo + PressureBar + 已用/總量
 │       ├── PressureBar.tsx
@@ -104,7 +106,7 @@ tungcat-kit/
 | `process::bundle` | `app_bundle_root(exe: &Path) -> Option<PathBuf>`（純）、`read_bundle_info(root) -> Option<BundleInfo>` | 部分 | 路徑解析測試 |
 | `process::group` | `group_sessions(procs, self_pid, bundle_lookup) -> Vec<Session>` | ✅ | 分組、排序、鎖定傳染 |
 | `safety` | 黑名單、root、自己 → `Option<LockReason>` | ✅ | 每條規則一個測試 |
-| `killer` | 驗證 → 送 signal → 輪詢存活 → `TerminateResult` | ❌ | 以子行程 `sleep 30` 實測 |
+| `killer` | `plan_kill`（純：session 未鎖、pid ∈ session、重讀後 `lock_reason` 為 None、`belongs_to` 防 pid 重用）→ `send_signal`（pid ≤ 1 或 > i32::MAX 一律拒絕）→ `wait_for_exit`（每 100ms）→ `TerminateResult` | 部分 | 純函式測試 + 以子行程 `sleep 30` 實測 |
 | `poller` | thread loop，間隔讀 `AppState.interval_ms` | ❌ | 手動 |
 | `commands` | 解析參數、呼叫上面模組、錯誤轉字串 | ❌ | `cargo check` |
 
@@ -179,18 +181,19 @@ pub struct ProcInfo {
 interface AppStore {
   snapshot: MemorySnapshot | null;
   search: string;
-  drag: { sessionId: string; x: number; y: number; overCat: boolean } | null;
+  drag: { session: Session; x: number; y: number; overCat: boolean } | null; // x, y = clientX/Y
   catRect: { x: number; y: number; w: number; h: number } | null; // 貓在視窗座標的範圍
   feed:
     | { phase: 'confirm'; session: Session }
     | { phase: 'terminating'; session: Session }
-    | { phase: 'askForceKill'; session: Session; survivorPids: number[] }
+    | { phase: 'askForceKill'; session: Session; survivorPids: number[]; freedSoFar: number }
     | null;
-  catCue: { kind: 'idle' | 'hover' | 'eat' | 'vomit' | 'confused'; seq: number; freedBytes?: number };
+  catCue: { kind: 'idle' | 'hover' | 'eat' | 'vomit' | 'confused'; seq: number; freedBytes: number }; // seq 每次 +1
   reclaimedBytes: number;
-  log: { atMs: number; text: string; kind: 'info' | 'ok' | 'error' }[]; // 最多 50 筆
-  // actions: setSnapshot, setSearch, startDrag, moveDrag, endDrag, setCatRect,
-  //          openFeed, setFeedPhase, closeFeed, cueCat, addReclaimed, pushLog
+  log: { atMs: number; text: string; kind: 'info' | 'ok' | 'error' }[]; // 新的在前，最多 50 筆
+  // actions: setSnapshot, setSearch, startDrag, moveDrag, endDrag, cancelDrag, setCatRect,
+  //          setFeed, cueCat, addReclaimed, pushLog
+  // 餵食流程不在 store 裡：state/feed.ts 的 cancelFeed / confirmFeed / confirmForceKill / declineForceKill
 }
 ```
 
@@ -206,6 +209,7 @@ pointerup 且 overCat ─► feed = confirm ─► ConfirmDialog
               ├ survivorPids 空 ─► cueCat('vomit', freedBytes) ─► addReclaimed, pushLog ─► feed = null
               ├ survivorPids 有 ─► feed = askForceKill ─► 確認 ─► force_kill_session ─► 同上
               └ 錯誤 ─► cueCat('confused')（頭上問號）, pushLog(error), feed = null
+   （askForceKill 選「保留」─► 以已回收的量收尾；回收量為 0 時 cueCat('confused')）
 ```
 
 拖曳用 **pointer events 自己實作**（不用 HTML5 DnD）；`tauri.conf.json` 也已設 `dragDropEnabled: false`。
