@@ -46,7 +46,8 @@ tungcat-kit/
 │   ├── state/
 │   │   ├── store.ts                # Zustand store（§4）
 │   │   ├── feed.ts                 # 餵食流程（確認 → TERM → 問強制 → 收尾），api 可注入
-│   │   └── icons.ts                # App 圖示快取（模組層級 Map，不進 store）+ useSessionIcon
+│   │   ├── icons.ts                # App 圖示快取（模組層級 Map，不進 store）+ useSessionIcon
+│   │   └── cacheFlow.ts            # (M5) 自己的小 store useCacheStore：右鍵選單 + 只吃快取流程（measuring → confirm → trashing）
 │   ├── hooks/
 │   │   ├── useSnapshotListener.ts  # 啟動時 get_snapshot + listen(EVENTS.snapshot)
 │   │   └── usePointerDrag.ts       # 卡片拖曳（pointer events）
@@ -69,6 +70,8 @@ tungcat-kit/
 │       ├── DragGhost.tsx           # 跟著游標的卡片分身
 │       ├── ConfirmDialog.tsx       # 通用確認對話框
 │       ├── FeedFlow.tsx            # 餵食流程控制（確認 → terminate → 是否強制）
+│       ├── CardMenu.tsx            # (M5) 卡片右鍵選單（只吃快取）
+│       ├── CacheFlow.tsx           # (M5) 量快取遮罩 / 確認框 / 吃快取時的透明遮罩
 │       ├── BottomBar.tsx           # 已回收 XX MB + EventLog
 │       └── EventLog.tsx            # 最新一筆 + LOG · N 按鈕 → 往上展開的紀錄面板
 └── src-tauri/
@@ -93,7 +96,8 @@ tungcat-kit/
         ├── safety.rs               # 純函式：lock_reason(&ProcInfo, self_pid)
         ├── killer.rs               # SIGTERM / SIGKILL + 等待
         ├── icon.rs                 # (M4) Info.plist CFBundleIconFile → .icns → 挑 ≥64px → PNG data URL（只讀檔）
-        └── cache.rs                # (M5) ~/Library/Caches/<bundle-id> 大小 + 移到垃圾桶
+        ├── cache.rs                # (M5) ~/Library/Caches/<bundle-id> 大小 + 移到垃圾桶（trash crate，NsFileManager）
+        └── tray.rs                 # (M5) 選單列圖示（icons/tray.png，template）+ 記憶體文字；關視窗 = 藏起來
 ```
 
 ## 2. Rust 模組劃分
@@ -148,8 +152,8 @@ pub struct ProcInfo {
 | `terminate_session` | `{ req: TerminateRequest }` | `TerminateResult` | M3 | async；SIGTERM，最多等 `TERM_GRACE_MS`，回報 survivors |
 | `force_kill_session` | `{ req: TerminateRequest }` | `TerminateResult` | M3 | async；只在使用者二次確認後呼叫；SIGKILL |
 | `get_session_icon` | `{ sessionId }` | `string \| null` | M4 | PNG data URL，前端快取 |
-| `get_cache_info` | `{ sessionId }` | `CacheInfo \| null` | M5 | |
-| `trash_cache` | `{ sessionId }` | `CacheTrashResult` | M5 | 用 `trash` crate 移到垃圾桶，不刪 |
+| `get_cache_info` | `{ sessionId }` | `CacheInfo \| null` | M5 | async；路徑由後端快照的 bundle id 決定；鎖住 → `session-locked`；沒有快取 → `null` |
+| `trash_cache` | `{ sessionId }` | `CacheTrashResult` | M5 | async；重新量一次，用 `trash` crate（NsFileManager）移到垃圾桶，不刪；沒有快取 → `no-cache` |
 
 | Event | Payload | 頻率 |
 |---|---|---|
@@ -171,6 +175,9 @@ pub struct ProcInfo {
  │   └─ ParticleSystem
  ├─ <DragGhost>         ← drag
  ├─ <FeedFlow>          ← feed（確認 → terminate → 是否強制）
+ │   └─ <ConfirmDialog>
+ ├─ <CardMenu>          ← useCacheStore.menu（M5）
+ ├─ <CacheFlow>         ← useCacheStore.flow（M5）
  │   └─ <ConfirmDialog>
  └─ <BottomBar>         ← reclaimedBytes, log
      └─ <EventLog>

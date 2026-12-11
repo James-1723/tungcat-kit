@@ -12,6 +12,7 @@ use crate::process::bundle::BundleCache;
 use crate::process::group::group_sessions;
 use crate::process::ProcTracker;
 use crate::state::AppState;
+use crate::tray;
 
 /// 持有 sysinfo::System 與 bundle 快取，跨輪詢重複使用（省 CPU）。
 pub struct Collector {
@@ -68,6 +69,8 @@ pub fn spawn(app: AppHandle, collector: Collector) {
         .name("tungcat-poller".to_string())
         .spawn(move || {
             let mut collector = collector;
+            // 上次寫到選單列的文字；一樣就不重設（省 CPU）。
+            let mut last_title = String::new();
             loop {
                 let state = app.state::<AppState>();
                 let interval = state.interval_ms();
@@ -75,6 +78,11 @@ pub fn spawn(app: AppHandle, collector: Collector) {
                 let snap = collector.snapshot();
                 state.store_snapshot(snap.clone());
                 let _ = app.emit(EVENT_SNAPSHOT, &snap);
+                let title = tray::tray_title(&snap.stats);
+                if title != last_title {
+                    tray::set_title(&app, &title);
+                    last_title = title;
+                }
             }
         })
         .expect("failed to spawn poller thread");

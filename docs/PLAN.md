@@ -110,13 +110,27 @@
 | T47 | `CatStage` 閒置時 `setTimeout` 睡到下一次換格；`CatAnimator.msUntilNextFrame()` | P09 | Pi | ✅ | 可與 T46 平行 |
 | P11 | `pnpm tauri build` 產出 `.dmg`；提醒 Cat A 外型授權（PIXTA 參考）確認 | T46, T47, P10 | Planner | ✅ | **M4 完成**；ad-hoc 簽章；授權待 Cam 確認 |
 
-## M5 — 選做：只吃快取、選單列圖示
+## M5 — 選做：只吃快取、選單列圖示 ✅
+
+> 任務檔已寫（2026-12-11）。Planner 先在 scratch 寫參考實作：Rust 73 個測試過（1 個會真的丟垃圾桶的測試標 `#[ignore]`，手動跑過）、clippy 無警告；前端 typecheck、125 項測試過。瀏覽器假資料實測右鍵選單、MEASURING、確認框、吃快取吐方塊、沒有快取時困惑、鎖住項目停用、Esc 關閉。debug `.app` 實測：假 App FakeCache（bundle id `app.tungcat.fakecache`，4 MB 測試快取）→ 右鍵 → 確認框顯示 3.8 MB → 吃掉後資料夾移走、事件紀錄一行、RECLAIMED 不變；關閉視窗 = 藏起來（行程還在），再開 App 視窗回來、狀態保留；⌘Q 正常結束。**還沒驗到**：選單列圖示本身（選單列被其他工具收起，看不到；請 Cam 實機確認）。
+> 原規劃 T44、T45、P12 拆細成 T44、T45、T48–T53 + P12（T46、T47 已用在 M4）。
+> **設計決定**：快取用 `trash` crate 的 `NsFileManager` 方法（不跑 osascript、不跳權限視窗）；路徑只由 `$HOME/Library/Caches/<快照裡的 bundle id>` 組成，bundle id 白名單字元、不可 `.` 開頭或含 `..`，資料夾是 symlink 當作沒有快取；鎖住的 session 拒絕。吃快取**不**計入「已回收記憶體」（那是硬碟不是 RAM），只寫紀錄 + 吐方塊。關閉視窗改成藏到選單列，⌘Q／選單列「結束 TungCat」才結束。
+> **執行順序（同一波可平行）**：
+> ① T44、T45 → ② T48（要 T44）、T49（要 T45）→ ③ T50（要 T49）、T52（要 T48）→ ④ T51（要 T50）、T53（要 T52）→ ⑤ P12
+> 會改到同一個檔案的任務：`lib.rs` T44 → T48 → T52；`Cargo.toml` T44 → T52（都已是相依關係）。
 
 | # | 標題 | 相依 | 負責 | 狀態 | 備註 |
 |---|---|---|---|---|---|
-| T44 | `cache.rs`：`get_cache_info` / `trash_cache`（`trash` crate，只移到垃圾桶） | T12 | Pi | ⬜ | Planner 安全審查 |
-| T45 | 卡片右鍵選單「只吃快取」+ 確認流程 | T44, T35 | Pi | ⬜ | |
-| P12 | 選單列（tray）圖示：`tauri.conf.json` / capabilities | M4 | Planner | ⬜ | |
+| T44 | `cache.rs`：bundle id 檢查、`cache_dir`、`dir_size`、`cache_info`、`trash_cache`、`move_to_trash` + 7 個測試；加 `trash =5.4.0` | T12 | Pi | ✅ | **Planner 安全審查** |
+| T45 | `api.ts`：`getCacheInfo` / `trashCache` + 瀏覽器假資料 | T42 | Pi | ✅ | |
+| T48 | `get_cache_info` / `trash_cache` commands（只收 session id） | T44 | Pi | ✅ | **Planner 安全審查** |
+| T49 | `state/cacheFlow.ts`（`useCacheStore`、右鍵選單、流程）+ 14 個測試 | T45 | Pi | ✅ | |
+| T50 | `CardMenu.tsx`、`CacheFlow.tsx` | T49 | Pi | ✅ | 只建元件 |
+| T51 | `SessionCard` 右鍵開選單；`App` 放入兩個元件 | T50 | Pi | ✅ | |
+| T52 | `tray.rs` + tauri features `tray-icon`、`image-png`；關視窗改藏起來、Dock 點擊叫回 | T48, P12a | Pi | ✅ | |
+| T53 | poller 更新選單列記憶體文字（一樣就不設） | T52 | Pi | ✅ | |
+| P12a | 選單列圖示 `src-tauri/icons/tray.png`（Cat A idle 第 1 格：K 不透明、其他 31% 透明，56×32，template） | — | Planner | ✅ | |
+| P12 | 安全審查 T44／T48；實機：吃假 App 快取、選單列圖示與文字、關視窗／叫回／結束；release 閒置 CPU 仍 < 2%；重打 `.dmg` | T51, T53 | Planner | ✅ | **M5 完成**；選單列圖示由 Cam 確認 |
 
 ---
 
@@ -141,3 +155,7 @@
 2026-12-11｜P11｜🟡 打包流程已驗證｜`pnpm tauri build` 約 35 秒產出 `TungCat.app`（3.6 MB）和 `TungCat_0.1.0_aarch64.dmg`（1.9 MB）。`hdiutil verify` 通過；掛載後有 `TungCat.app` 和 `Applications` 捷徑，bundle id `app.tungcat.desktop`。簽章是 ad-hoc（沒有 Developer ID、沒有公證），所以別台 Mac 下載後 Gatekeeper 會擋，要右鍵 → 打開，或在「系統設定 → 隱私權與安全性」允許。**提醒**：Cat A 外型原本參考 PIXTA 圖庫圖片，對外發佈前要確認授權，或把外型改到不再是原圖的複製（PRD §5）。T46／T47 審完後重打最終版。｜—
 2026-12-11｜T46、T47｜✅ 通過｜5 個檔案（`process/mod.rs`、`poller.rs`、`CatAnimator.ts`、`CatAnimator.test.ts`、`CatStage.tsx`）和 scratch 參考實作逐檔 `diff`，**完全相同**，沒有其他改動。**T46 安全審查**：名稱、exe、uid 一律沿用 sysinfo 的值，沒有用 `proc_pidpath`；`read_procs`、`safety.rs`、`killer.rs` 都沒動，killer 送 signal 前仍然每次重讀。`pnpm typecheck`、`pnpm test`（14 個檔案、111 項）、`cargo fmt --check`、`clippy -D warnings` 都通過；`cargo test` 65/65 連跑 3 次，沒有殘留的 `sleep`。**release 實測**（打包好的 TungCat.app，視窗可見，閒置 90 秒）：主行程 **0.79%**（原本 2.4–4.6%）、WebContent **0.94%**（原本 4.4–4.8%）；`sample` 10 秒，poller 執行緒忙碌 0.32%（原本 1.7%）。記憶體 footprint 主行程 39 MB + WebContent 87 MB = 127 MB。畫面：App 圖示、壓力條正常，鎖住的系統項目仍是虛線框，兩次截圖的貓是不同格（動畫有在跑）。T47 的瀏覽器驗證（換格間隔、餵食、吐方塊）在 P09 用同一份程式碼做過。｜`perf(M4): refresh only new or changed processes and let the cat stage sleep between frames (T46, T47)`
 2026-12-11｜P09、P11｜✅ M4 完成（Planner）｜P09：閒置 CPU 和記憶體都達標（數字見上一筆）。P11：用 T46／T47 之後的程式碼重新打包，`TungCat_0.1.0_aarch64.dmg` 1.9 MB（SHA-256 `cacaec4b…7f6a0`），`hdiutil verify` 通過；掛載後有 `TungCat.app` 和 `Applications` 捷徑，裡面的執行檔和剛才實測的 App 逐位元組相同。簽章是 ad-hoc，沒有公證，別台 Mac 要右鍵 → 打開。**對外發佈前**：確認 Cat A 外型（PIXTA 參考圖）的授權，或修改外型（PRD §5）。｜（PLAN／ARCHITECTURE 併入上面的 commit）
+2026-12-11｜M5 規劃｜📝 任務檔已寫（Planner）｜T44、T45、T48–T53 寫好；P12a 選單列圖示已放進 `src-tauri/icons/tray.png`。scratch 參考實作的測試與實機結果見 M5 段落說明。發現一個既有的小問題（不影響 M5）：行程用相對路徑啟動時（例如在終端機打 `./Foo.app/Contents/MacOS/Foo`），sysinfo 回報的 exe 也是相對路徑，分組找不到 bundle，`safety.rs` 的系統路徑前綴檢查也比不到；一般 App 由 launchd 用絕對路徑啟動，系統行程也另外被 uid／名稱規則擋住，所以先不開修正任務。｜`docs(M5): split M5 into T44–T53 task files and add the tray icon asset (P12a)`
+2026-12-11｜T44–T53｜✅ 通過（含 Planner 小修）｜13 個檔案（`cache.rs`、`tray.rs`、`commands.rs`、`poller.rs`、`Cargo.toml`、`tray.png`、`api.ts`、`cacheFlow.ts`、`cacheFlow.test.ts`、`CardMenu.tsx`、`CacheFlow.tsx`、`SessionCard.tsx`、`App.tsx`）和 scratch 參考實作逐位元組相同。`lib.rs` 只少了 `on_window_event` 上面那行註解，Planner 補回（1 行）。`Cargo.lock` 只多了 `trash 5.4.0`（含 objc2）和 `image 0.25`（`image-png` feature 帶進來）。沒有範圍外改動，`ipc.rs`／`ipc.ts`／`tauri.conf.json`／capabilities 都沒動。`cargo fmt --check`、`clippy -D warnings` 通過；`cargo test` 73 passed、1 ignored，連跑 3 次，沒有殘留的 `sleep`。`pnpm typecheck`、`pnpm test`（15 個檔案、125 項）、`pnpm build` 通過。T44、T52、T53 的報告把 cargo test 輸出省略成 `...`，T50 報告的行數寫錯（實際約 80／45 行），不影響結果。T51 的手動項目 Pi 沒做，由 P12 涵蓋。｜`feat(M5): eat only an app's cache via a right-click menu, and add a menu-bar icon showing used memory (T44–T53)`
+2026-12-11｜P12｜🟡 完成，待 Cam 確認選單列圖示（Planner）｜**安全審查（T44／T48）**：兩個新 command 只收 session id，session 從後端最新快照找；路徑只由 `$HOME/Library/Caches/<bundle id>` 組成；bundle id 白名單（英數 `.` `-` `_`，不可 `.` 開頭、不可含 `..`）；資料夾是 symlink 或不是資料夾 → 沒有快取；`dir_size` 不跟隨 symlink、最多 64 層；鎖住的 session 回 `session-locked`；`trash_cache` 移之前重新量一次，只用 `NsFileManager trashItemAtURL`。全專案 grep：`remove_dir_all`、`Command::new` 只出現在測試；沒有 `sudo`、`purge`、`osascript`；capabilities 仍只有 `core:default`。`--ignored move_to_trash` 實際跑過（垃圾桶多一個 `tungcat-test-trash`）。**release 實機**（`pnpm tauri build` 的 TungCat.app + 假 App FakeCache，4 MB 測試快取）：右鍵 → 確認框「3.8 MB」→ 按取消，資料夾還在（3912 KB）；再按吃快取 → 資料夾移走、貓吐方塊、紀錄一行、RECLAIMED 仍 0.0 MB；再吃一次 → 「FakeCache 沒有快取可以吃」；Finder（鎖住）的項目是灰色 LOCKED，點了沒反應；按紅色關閉鈕 → 視窗消失、行程還在；再開 App → 同一個行程、視窗和紀錄都在；選單 Quit → 結束。**效能**（視窗可見、閒置 90 秒）：主行程 1.29%、WebContent 0.43%；`sample` 10 秒：主執行緒忙碌約 0.6%（其中選單列圖示重畫約 0.2%）、poller 約 0.4%；footprint 52 + 88 = 140 MB，都 < 目標。**`.dmg`**：`TungCat_0.1.0_aarch64.dmg` 2,023,753 bytes（SHA-256 `8cc4ee6f…35482`），`hdiutil verify` 通過，ad-hoc 簽章。**未驗**：選單列圖示本身——這台 Mac 的選單列有工具把多的圖示收起來（`<<`），沒辦法用工具讀選單列項目。測試中途視窗被移到螢幕外，用 Window → Center 拉回。｜（併入上面的 commit）
+2026-12-11｜P12｜✅ M5 完成｜Cam 實機確認選單列有出現貓圖示。所有里程碑（M0–M5）完成。對外發佈前仍要確認 Cat A 外型（PIXTA 參考圖）的授權（PRD §5）。｜（併入 M5 的 commit）

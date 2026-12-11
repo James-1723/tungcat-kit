@@ -5,9 +5,13 @@ use std::time::Duration;
 
 use tauri::State;
 
+use crate::cache;
 use crate::error::AppError;
 use crate::icon;
-use crate::ipc::{KillSignal, MemorySnapshot, TerminateRequest, TerminateResult, TERM_GRACE_MS};
+use crate::ipc::{
+    CacheInfo, CacheTrashResult, KillSignal, MemorySnapshot, Session, TerminateRequest,
+    TerminateResult, TERM_GRACE_MS,
+};
 use crate::killer;
 use crate::state::AppState;
 
@@ -95,4 +99,45 @@ pub async fn get_session_icon(
     tauri::async_runtime::spawn_blocking(move || icon::session_icon(&PathBuf::from(bundle)))
         .await
         .map_err(|e| AppError::Os(e.to_string()).into())
+}
+
+/// 從後端最新快照找 session；找不到 → `SessionNotFound`。
+fn find_session(state: &AppState, session_id: &str) -> Result<Session, AppError> {
+    state
+        .latest_snapshot()
+        .and_then(|snap| snap.sessions.into_iter().find(|s| s.id == session_id))
+        .ok_or_else(|| AppError::SessionNotFound(session_id.to_string()))
+}
+
+/// 前端呼叫：`invoke('get_cache_info', { sessionId })`。
+/// 找不到 session → `session-not-found`；鎖住 → `session-locked`；
+/// 沒有 bundle id／沒有快取資料夾／資料夾是空的 → `Ok(None)`。
+#[tauri::command]
+pub async fn get_cache_info(
+    state: State<'_, AppState>,
+    session_id: String,
+) -> Result<Option<CacheInfo>, String> {
+    let session = find_session(&state, &session_id)?;
+    let home = cache::home_dir().ok_or_else(|| AppError::Os("HOME not set".to_string()))?;
+    tauri::async_runtime::spawn_blocking(move || cache::cache_info(&home, &session))
+        .await
+        .map_err(|e| AppError::Os(e.to_string()))?
+        .map_err(String::from)
+}
+
+/// 前端呼叫：`invoke('trash_cache', { sessionId })`，只在使用者按下確認後呼叫。
+/// 路徑一律由後端重新決定（前端不能指定），並且只移到垃圾桶。
+#[tauri::command]
+pub async fn trash_cache(
+    state: State<'_, AppState>,
+    session_id: String,
+) -> Result<CacheTrashResult, String> {
+    let session = find_session(&state, &session_id)?;
+    let home = cache::home_dir().ok_or_else(|| AppError::Os("HOME not set".to_string()))?;
+    tauri::async_runtime::spawn_blocking(move || {
+        cache::trash_cache(&home, &session, cache::move_to_trash)
+    })
+    .await
+    .map_err(|e| AppError::Os(e.to_string()))?
+    .map_err(String::from)
 }

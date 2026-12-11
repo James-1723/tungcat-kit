@@ -4,6 +4,7 @@ import { formatBytes } from '../lib/format';
 import { useAppStore } from '../state/store';
 import { usePointerDrag } from '../hooks/usePointerDrag';
 import { useSessionIcon } from '../state/icons';
+import { openCardMenu } from '../state/cacheFlow';
 
 /** 鎖住時 meta 行顯示的文字（CSS 會轉大寫）。 */
 const LOCK_LABEL: Record<LockReason, string> = {
@@ -31,6 +32,10 @@ export function SessionCard({ session }: SessionCardProps): React.JSX.Element {
       title={session.bundlePath ?? session.id}
       aria-disabled={locked}
       onPointerDown={locked ? undefined : onPointerDown}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        openCardMenu(session, e.clientX, e.clientY);
+      }}
     >
       {icon ? (
         <div className="size-10 border-2 border-ink bg-paper grid place-items-center">

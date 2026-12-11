@@ -6,6 +6,8 @@ import { CatStage } from './components/CatStage';
 import { BottomBar } from './components/BottomBar';
 import { DragGhost } from './components/DragGhost';
 import { FeedFlow } from './components/FeedFlow';
+import { CardMenu } from './components/CardMenu';
+import { CacheFlow } from './components/CacheFlow';
 
 export default function App(): React.JSX.Element {
   useSnapshotListener();
@@ -26,6 +28,8 @@ export default function App(): React.JSX.Element {
 
       <DragGhost />
       <FeedFlow />
+      <CardMenu />
+      <CacheFlow />
     </div>
   );
 }

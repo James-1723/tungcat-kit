@@ -13,7 +13,7 @@ crate-type = ["rlib"]
 tauri-build = { version = "2", features = [] }
 
 [dependencies]
-tauri = { version = "2", features = [] }
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 thiserror = "2"
@@ -22,6 +22,7 @@ libc = "0.2"
 plist = "1"
 icns = { version = "=0.5.0", default-features = false, features = ["pngio"] }
 base64 = "=0.23.1"
+trash = { version = "=5.4.0", default-features = false }
 
 [profile.release]
 codegen-units = 1
