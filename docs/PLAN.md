@@ -132,6 +132,20 @@
 | P12a | 選單列圖示 `src-tauri/icons/tray.png`（Cat A idle 第 1 格：K 不透明、其他 31% 透明，56×32，template） | — | Planner | ✅ | |
 | P12 | 安全審查 T44／T48；實機：吃假 App 快取、選單列圖示與文字、關視窗／叫回／結束；release 閒置 CPU 仍 < 2%；重打 `.dmg` | T51, T53 | Planner | ✅ | **M5 完成**；選單列圖示由 Cam 確認 |
 
+## M6 — 打磨：吐之前的醞釀、戳貓冒愛心
+
+> 任務檔已寫（2026-12-11）。Cam 回報吐的動畫「應該先醞釀才吐」，並要求加「滑鼠戳貓冒愛心」（參考 Cam 提供的 Pixel Cat Studio 範例）。
+> **查到的原因**：`catA.ts` 的 vomit 影格和參考稿一樣（低頭／拱背交替 5 格 = 1.1 秒，第 5 格才吐），方塊也是第 5 格才噴。問題在 `CatStage` 的計時：閒置時 `tick` 會睡到下一次換格，新 cue 進來 `play()` 之後，下一次 `tick` 把睡掉的時間（數百毫秒）一次算給新動畫，開頭的格子被跳過。瀏覽器加記錄實測：修之前 `vomit:0` 只播了 33 ms、`eat:0` 整格沒出現；修之後 `vomit:0` 233 ms，第 0–4 格醞釀共約 1.1 秒。
+> Planner 先在 scratch 寫參考實作：typecheck、vitest 16 個檔案 131 項過；瀏覽器 1200×780 假資料實測醞釀完整、拱背時冒冷汗（第 1、3 格各約 0.5 秒）、待機點貓冒 3 顆愛心約 0.7 秒淡出並跳一下、點空白處沒反應、游標只在貓身上變手指。T55 的逐步修改已在副本上套一次，結果與參考實作逐位元組相同。
+> **設計決定**：只在待機／舔毛／伸懶腰時可以戳（吃、吐、拖曳、餵食流程中不行）；不做參考稿的「呼嚕呼嚕」toast 文字；愛心和冷汗用新的 `FloaterSystem`，不動 `ParticleSystem`（方塊有地面堆疊，用途不同）。
+> **執行順序**：T54 → T55 → P13
+
+| # | 標題 | 相依 | 負責 | 狀態 | 備註 |
+|---|---|---|---|---|---|
+| T54 | `floaters.ts`（`FloaterSystem`：愛心、冷汗、淡出）+ 6 個測試 | — | Pi | ✅ | 只建模組 |
+| T55 | 修 vomit 計時（新 cue 重設 `last`）；吐前冒冷汗；左鍵戳貓冒愛心、跳一下 | T54 | Pi | ✅ | `feedFx.ts`、`CatStage.tsx` |
+| P13 | 瀏覽器假資料驗收 + release 實機看一次；閒置 CPU 不變 | T55 | Planner | 🟡 | 瀏覽器驗收 ✅；實機請 Cam 戳一下確認 |
+
 ---
 
 ## 審查紀錄
@@ -159,3 +173,5 @@
 2026-12-11｜T44–T53｜✅ 通過（含 Planner 小修）｜13 個檔案（`cache.rs`、`tray.rs`、`commands.rs`、`poller.rs`、`Cargo.toml`、`tray.png`、`api.ts`、`cacheFlow.ts`、`cacheFlow.test.ts`、`CardMenu.tsx`、`CacheFlow.tsx`、`SessionCard.tsx`、`App.tsx`）和 scratch 參考實作逐位元組相同。`lib.rs` 只少了 `on_window_event` 上面那行註解，Planner 補回（1 行）。`Cargo.lock` 只多了 `trash 5.4.0`（含 objc2）和 `image 0.25`（`image-png` feature 帶進來）。沒有範圍外改動，`ipc.rs`／`ipc.ts`／`tauri.conf.json`／capabilities 都沒動。`cargo fmt --check`、`clippy -D warnings` 通過；`cargo test` 73 passed、1 ignored，連跑 3 次，沒有殘留的 `sleep`。`pnpm typecheck`、`pnpm test`（15 個檔案、125 項）、`pnpm build` 通過。T44、T52、T53 的報告把 cargo test 輸出省略成 `...`，T50 報告的行數寫錯（實際約 80／45 行），不影響結果。T51 的手動項目 Pi 沒做，由 P12 涵蓋。｜`feat(M5): eat only an app's cache via a right-click menu, and add a menu-bar icon showing used memory (T44–T53)`
 2026-12-11｜P12｜🟡 完成，待 Cam 確認選單列圖示（Planner）｜**安全審查（T44／T48）**：兩個新 command 只收 session id，session 從後端最新快照找；路徑只由 `$HOME/Library/Caches/<bundle id>` 組成；bundle id 白名單（英數 `.` `-` `_`，不可 `.` 開頭、不可含 `..`）；資料夾是 symlink 或不是資料夾 → 沒有快取；`dir_size` 不跟隨 symlink、最多 64 層；鎖住的 session 回 `session-locked`；`trash_cache` 移之前重新量一次，只用 `NsFileManager trashItemAtURL`。全專案 grep：`remove_dir_all`、`Command::new` 只出現在測試；沒有 `sudo`、`purge`、`osascript`；capabilities 仍只有 `core:default`。`--ignored move_to_trash` 實際跑過（垃圾桶多一個 `tungcat-test-trash`）。**release 實機**（`pnpm tauri build` 的 TungCat.app + 假 App FakeCache，4 MB 測試快取）：右鍵 → 確認框「3.8 MB」→ 按取消，資料夾還在（3912 KB）；再按吃快取 → 資料夾移走、貓吐方塊、紀錄一行、RECLAIMED 仍 0.0 MB；再吃一次 → 「FakeCache 沒有快取可以吃」；Finder（鎖住）的項目是灰色 LOCKED，點了沒反應；按紅色關閉鈕 → 視窗消失、行程還在；再開 App → 同一個行程、視窗和紀錄都在；選單 Quit → 結束。**效能**（視窗可見、閒置 90 秒）：主行程 1.29%、WebContent 0.43%；`sample` 10 秒：主執行緒忙碌約 0.6%（其中選單列圖示重畫約 0.2%）、poller 約 0.4%；footprint 52 + 88 = 140 MB，都 < 目標。**`.dmg`**：`TungCat_0.1.0_aarch64.dmg` 2,023,753 bytes（SHA-256 `8cc4ee6f…35482`），`hdiutil verify` 通過，ad-hoc 簽章。**未驗**：選單列圖示本身——這台 Mac 的選單列有工具把多的圖示收起來（`<<`），沒辦法用工具讀選單列項目。測試中途視窗被移到螢幕外，用 Window → Center 拉回。｜（併入上面的 commit）
 2026-12-11｜P12｜✅ M5 完成｜Cam 實機確認選單列有出現貓圖示。所有里程碑（M0–M5）完成。對外發佈前仍要確認 Cat A 外型（PIXTA 參考圖）的授權（PRD §5）。｜（併入 M5 的 commit）
+2026-12-11｜M6 規劃｜📝 任務檔已寫｜T54、T55。吐的醞釀被跳過是 `CatStage` 計時 bug（不是影格問題）；戳貓冒愛心依 Cam 的參考稿改寫成 `FloaterSystem`。參考實作在 scratch 驗過（見 M6 段落）。｜`docs(M6): plan vomit build-up fix and petting hearts (T54, T55)`
+2026-12-11｜T54–T55｜✅ 通過｜4 個檔案（`floaters.ts`、`floaters.test.ts`、`feedFx.ts`、`CatStage.tsx`）與 scratch 參考實作逐位元組相同，沒有範圍外改動（`src-tauri`、`sprites`、`types` 未動）。`pnpm typecheck`、`pnpm test`（16 個檔案、131 項）、`pnpm build` 通過；Pi 報告有貼真實輸出。瀏覽器 1200×780 假資料（本 repo，port 1433；1420 被另一個專案 pi-desk 佔用）：吃 Chrome 快取 → 第一滴冷汗在按下確認後 1477 ms、方塊在 2347 ms，差 870 ms = vomit 第 1 格到第 5 格，醞釀完整；待機點貓冒愛心；點空白處沒有愛心；游標只在貓身上是 pointer；嚼和醞釀中點貓都沒有愛心；Console 沒有錯誤。P13 實機部分待 Cam。｜`feat(M6): play the full vomit build-up with sweat drops, and pop hearts when the cat is poked (T54, T55)`

@@ -6,8 +6,19 @@ import { createIdleScheduler } from '../cat/idleScheduler';
 import { drawFrame } from '../cat/drawFrame';
 import { catLayout } from '../cat/layout';
 import { ParticleSystem } from '../cat/ParticleSystem';
-import { CAT_MOUTH, CONFUSED_MS, QUESTION_AT, QUESTION_GLYPH, particleCount } from '../cat/feedFx';
-import { catHitRect } from '../lib/hitTest';
+import {
+  CAT_MOUTH,
+  CONFUSED_MS,
+  PET_BOUNCE_MS,
+  PETTABLE_ACTIONS,
+  QUESTION_AT,
+  QUESTION_GLYPH,
+  SWEAT_AT,
+  SWEAT_FRAMES,
+  particleCount,
+} from '../cat/feedFx';
+import { FloaterSystem } from '../cat/floaters';
+import { catHitRect, pointInRect } from '../lib/hitTest';
 import { useAppStore, type CatCue } from '../state/store';
 
 /** 兩次 tick 間隔上限（閒置時會睡到下一次換格，最長一格 750 ms）。 */
@@ -31,6 +42,7 @@ export function CatStage(): React.JSX.Element {
       groundY: 0,
       colors: [CAT_A_PALETTE.C ?? '#000', CAT_A_PALETTE.c ?? '#000'],
     });
+    const floaters = new FloaterSystem();
     const playIdle = () => animator.play('idle', { loop: true });
     playIdle();
 
@@ -43,6 +55,7 @@ export function CatStage(): React.JSX.Element {
     let running = false;
     let last = 0;
     let confusedUntil = 0;
+    let petUntil = 0;
     let fxActive = false;
 
     // resize
@@ -82,8 +95,11 @@ export function CatStage(): React.JSX.Element {
         case 'vomit':
           animator.play('vomit', {
             onFrame: (i) => {
-              if (i !== 5) return;
               const { x, y, scale } = catLayout(cssW, cssH);
+              if (SWEAT_FRAMES.includes(i)) {
+                floaters.spawnSweat(x + SWEAT_AT.col * scale, y + SWEAT_AT.row * scale);
+              }
+              if (i !== 5) return;
               particles.spawn(
                 particleCount(cue.freedBytes),
                 x + CAT_MOUTH.col * scale,
@@ -105,6 +121,9 @@ export function CatStage(): React.JSX.Element {
       if (s.catCue.seq === lastSeq) return;
       lastSeq = s.catCue.seq;
       applyCue(s.catCue);
+      // 新動畫從現在開始計時：閒置時 tick 可能已經睡了好幾百毫秒，
+      // 不重設的話下一次 tick 會把這段時間一次算給剛 play 的新動畫，跳過開頭幾格（例如吐之前的醞釀）
+      last = performance.now();
       wake();
     });
 
@@ -114,6 +133,7 @@ export function CatStage(): React.JSX.Element {
       last = now;
       animator.update(dt);
       particles.update(dt);
+      floaters.update(dt);
 
       if (animator.action === 'idle') {
         const extra = scheduler.update(dt);
@@ -122,13 +142,16 @@ export function CatStage(): React.JSX.Element {
 
       // 有粒子或問號時每幀都畫；最後一幀畫完再停（把殘影清掉）
       const confused = now < confusedUntil;
-      const fx = particles.count > 0 || confused;
+      const petting = now < petUntil;
+      const fx = particles.count > 0 || floaters.count > 0 || confused || petting;
       const key = `${animator.action}:${animator.frameIndex}`;
       if (dirty || key !== lastKey || fx || fxActive) {
         ctx.clearRect(0, 0, cssW, cssH);
         const { scale, x, y } = catLayout(cssW, cssH);
-        drawFrame(ctx, animator.currentFrame(), CAT_A_PALETTE, x, y, scale);
+        // 被戳的時候往上跳 1 個 sprite 像素
+        drawFrame(ctx, animator.currentFrame(), CAT_A_PALETTE, x, petting ? y - scale : y, scale);
         particles.draw(ctx);
+        floaters.draw(ctx, Math.max(2, Math.round(scale / 2)));
         if (confused) {
           drawFrame(ctx, QUESTION_GLYPH, CAT_A_PALETTE, x + QUESTION_AT.col * scale, y + QUESTION_AT.row * scale, scale);
         }
@@ -151,13 +174,38 @@ export function CatStage(): React.JSX.Element {
       }
     };
 
-    // 立刻排一次 tick（有新 cue、resize 時）
+    // 立刻排一次 tick（有新 cue、resize、戳貓時）
     function wake() {
       if (!running || document.hidden) return;
       window.clearTimeout(timer);
       cancelAnimationFrame(raf);
       raf = requestAnimationFrame(tick);
     }
+
+    // 戳貓：游標在貓身上、沒有在拖曳或餵食、貓在待機／舔毛／伸懶腰 → 冒愛心、跳一下
+    const canPet = (e: PointerEvent): boolean => {
+      const s = useAppStore.getState();
+      return (
+        s.drag === null &&
+        s.feed === null &&
+        s.catRect !== null &&
+        pointInRect(e.clientX, e.clientY, s.catRect) &&
+        PETTABLE_ACTIONS.includes(animator.action) &&
+        !animator.isHeld
+      );
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (e.button !== 0 || !canPet(e)) return;
+      const rect = canvas.getBoundingClientRect();
+      floaters.spawnHearts(e.clientX - rect.left, e.clientY - rect.top);
+      petUntil = performance.now() + PET_BOUNCE_MS;
+      wake();
+    };
+    const onPointerMove = (e: PointerEvent) => {
+      canvas.style.cursor = canPet(e) ? 'pointer' : '';
+    };
+    canvas.addEventListener('pointerdown', onPointerDown);
+    canvas.addEventListener('pointermove', onPointerMove);
 
     // visibility
     const start = () => {
@@ -179,6 +227,8 @@ export function CatStage(): React.JSX.Element {
       cancelAnimationFrame(raf);
       observer.disconnect();
       unsubscribe();
+      canvas.removeEventListener('pointerdown', onPointerDown);
+      canvas.removeEventListener('pointermove', onPointerMove);
       useAppStore.getState().setCatRect(null);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
     };

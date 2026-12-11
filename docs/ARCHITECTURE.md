@@ -59,8 +59,9 @@ tungcat-kit/
 │   │   ├── CatAnimator.ts          # 動畫狀態機（play/update/currentFrame）
 │   │   ├── idleScheduler.ts        # 6–15 秒隨機插入 lick / stretch
 │   │   ├── ParticleSystem.ts       # 快取方塊粒子（重力、彈跳、堆疊、淡出）
+│   │   ├── floaters.ts             # 戳貓的愛心、吐前的冷汗（M6）
 │   │   ├── layout.ts               # 整數倍放大、貼地、置中（純函式）
-│   │   └── feedFx.ts               # 方塊數量公式、嘴巴位置、問號像素字
+│   │   └── feedFx.ts               # 方塊數量公式、嘴巴位置、問號像素字、冷汗位置、可戳的動作
 │   └── components/
 │       ├── TopBar.tsx              # logo + PressureBar + 已用/總量
 │       ├── PressureBar.tsx         # 20 根磁帶直條 + 壓力標籤
@@ -170,9 +171,10 @@ pub struct ProcInfo {
  │   └─ <PressureBar>   ← stats.pressure, usedBytes/totalBytes
  ├─ <SessionList>       ← sessions（filter by search）, search
  │   └─ <SessionCard>×N ← session, locked；onPointerDown → usePointerDrag；useSessionIcon
- ├─ <CatStage>          ← catCue；回報 catRect 到 store
+ ├─ <CatStage>          ← catCue；回報 catRect 到 store；左鍵點貓 → 愛心（M6）
  │   ├─ CatAnimator + idleScheduler
- │   └─ ParticleSystem
+ │   ├─ ParticleSystem
+ │   └─ FloaterSystem
  ├─ <DragGhost>         ← drag
  ├─ <FeedFlow>          ← feed（確認 → terminate → 是否強制）
  │   └─ <ConfirmDialog>

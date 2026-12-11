@@ -1,4 +1,4 @@
-import type { Frame } from '../sprites/catA';
+import type { ActionId, Frame } from '../sprites/catA';
 
 const MB = 1024 * 1024;
 
@@ -32,3 +32,15 @@ export const QUESTION_AT = { col: 10, row: -6 } as const;
 
 /** 問號顯示多久（毫秒）。 */
 export const CONFUSED_MS = 1800;
+
+/** vomit 醞釀時（這幾格）冒冷汗。 */
+export const SWEAT_FRAMES: readonly number[] = [1, 3];
+
+/** 冷汗冒出的位置（sprite 格子座標，頭的左上方）。 */
+export const SWEAT_AT = { col: 8, row: 6 } as const;
+
+/** 戳貓時，貓往上跳 1 個 sprite 像素，維持多久（毫秒）。 */
+export const PET_BOUNCE_MS = 180;
+
+/** 只有這些動作中可以戳貓（吃、吐、張嘴等餵食的時候不行）。 */
+export const PETTABLE_ACTIONS: readonly ActionId[] = ['idle', 'lick', 'stretch'];
