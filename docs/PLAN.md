@@ -26,7 +26,7 @@
 | T05 | App 外框版面（TopBar / 左欄 / 舞台 / 底欄 placeholder） | T02 | Pi | ✅ | |
 | P05 | M0 整合驗收：`pnpm install`、`pnpm check`、`pnpm tauri dev` 開出視窗 | T01–T05 | Planner | ✅ | **M0 完成** |
 
-## M1 — Rust 記憶體/行程讀取 + 前端 Session 清單（無貓）
+## M1 — Rust 記憶體/行程讀取 + 前端 Session 清單（無貓）✅
 
 > 任務檔已寫（2026-12-11）。Planner 先在 scratch 寫參考實作並通過編譯與測試（Rust 8 項、前端 tsc + vitest + 瀏覽器），規格中的簽章與片段皆已驗證。
 > **執行順序**：Rust 鏈 T06→T07→T08→T09→T10→T11→T12 **必須依序**（都會改 `lib.rs` 或 `process/mod.rs`）；前端鏈 T13→T14→T15、T16→T17→T18 可與 Rust 鏈平行。
@@ -46,7 +46,7 @@
 | T16 | `SessionCard.tsx`（含鎖住樣式、首字母圖示） | T04, T05 | Pi | ✅ | |
 | T17 | `SessionList.tsx`（搜尋、排序、空狀態） | T14, T16 | Pi | ✅ | |
 | T18 | `TopBar.tsx`（已用/總量文字）+ `App.tsx` 接上清單與 listener | T15, T17（實機驗收需 T12） | Pi | ✅ | |
-| P06 | M1 整合驗收：與「活動監視器」比對數字誤差、閒置 CPU | T06–T18 | Planner | 🟡 | 自動驗收已過；剩實機畫面目視（見審查紀錄） |
+| P06 | M1 整合驗收：與「活動監視器」比對數字誤差、閒置 CPU | T06–T18 | Planner | ✅ | Cam 實機目視確認數字正確 |
 
 ## M2 — Cat A 移植 + 播放器（idle / 舔毛 / 伸懶腰）
 
@@ -109,3 +109,4 @@
 2026-12-11｜P05｜✅ M0 完成｜`pnpm check` 全綠（vitest 19/19、cargo test 3/3）。`pnpm tauri dev`：Vite 1420 啟動、Rust 編譯完成、`target/debug/tungcat` 執行並建立一般視窗，log 無 panic / error。（視窗截圖因 Claude App 中途結束未取得；畫面內容已在瀏覽器驗證。）｜（併入上面三個 commit，或合成一個：`feat(M0): complete project skeleton (T03–T05)`）
 2026-12-11｜T06–T18｜✅ 通過（M1 全部 13 個任務）｜改動都在任務範圍內；`ipc.rs`、`ipc.ts`、`tauri.conf.json`、capabilities 沒被動過，沒有 `package-lock.json`。**安全規則（T07）逐行審過**：判斷順序、名稱大小寫敏感、讀不到 uid 也鎖，都與規格一致。`cargo fmt --check`、`cargo clippy --all-targets` 都沒有警告；`cargo test` 44/44（第二次收集 9.3 ms；記憶體實測：總量 24 GB、已用 16.3 GB、壓力 Normal）。前端 `pnpm typecheck`、`pnpm build` 通過，vitest 29/29。瀏覽器假資料實測：清單 8 筆，隱藏 mDNSResponder 和 TungCat；頂欄數字每 2 秒變動；搜 `mdns` 剩 1 筆且顯示 `LOCKED · OTHER USER`；搜 `zzz` 顯示 NO MATCH。`pnpm tauri dev` 連續跑 3 分鐘以上沒有 panic，RSS 140 MB、CPU 3.6%（debug build）。小瑕疵：`SessionCard` 用了 `as LockReason` 型別斷言，不影響行為，不另開修正任務。Pi 這次都有貼驗收輸出，但 T12 的 Console 結果和 T18 的實機勾選項目沒做。｜`feat(M1): read memory stats and process sessions in Rust, render live session list (T06–T18)`
 2026-12-11｜P07｜✅ 完成（Planner）｜`reference/catA.ts` → `src/sprites/catA.ts` 逐位元組複製（SHA-256 `f3f47f72…de7239`）。`catA.test.ts` 18 項：用 Vite `?raw` 匯入比對兩份原始檔（不需要 `@types/node`；已確認改一個字元就會失敗）、28×20、調色盤字元、frames/durations 等長、五個動作與 PRD 格數。另寫 `docs/SPRITES.md`。｜（`src/sprites/` 已隨 M1 commit 一起提交；`SPRITES.md` 與 M2 任務檔併入下一個 commit：`docs(M2): add SPRITES.md and M2 task files (P07, T19–T23)`）
+2026-12-11｜P06｜✅ M1 完成｜Cam 以 `pnpm tauri dev` 實機確認：左欄為本機真實 App、依記憶體排序，頂欄已用／總量與「活動監視器」一致。閒置 CPU 的正式量測併入 M4 的 P09（release build）。｜（併入下一個 docs commit）
