@@ -87,7 +87,7 @@
 | T36 | `cat/feedFx.ts` + `CatStage`（二）：eat 循環、vomit index 5 噴方塊（16 MB 一顆，4–80）、confused 問號 | T22, T31, T35 | Planner | ✅ | 使用者指示由 Planner 執行 |
 | P08 | M3 安全審查（PRD §7 全條）+ 實機餵食測試（用 `sleep` 假 App） | T32–T36 | Planner | ✅ | |
 
-## M4 — 打磨：壓力條、事件紀錄、App 圖示、打包 `.dmg`
+## M4 — 打磨：壓力條、事件紀錄、App 圖示、打包 `.dmg` ✅
 
 > 任務檔已寫（2026-12-11）。Planner 先在 scratch 寫參考實作：Rust 62 個測試全過、clippy 無警告；`icon.rs` 在本機 121 個 App 實測 117 個拿得到圖示（平均 11 KB、約 2 ms／個；拿不到的是沒有 `CFBundleIconFile` 或 JPEG 2000 圖示，用首字母）。前端 tsc 通過、測試全過；瀏覽器 1200×780 與 960×640 實測壓力條三種壓力配色、事件紀錄面板開關（Esc 關閉）、卡片圖示與首字母備援、沒有橫向捲軸。
 > 原規劃的 T37–T40 拆細成 T37–T43（每個任務 1–3 個檔案），M5 編號順延 3。
@@ -104,11 +104,11 @@
 | T41 | `get_session_icon` command（只收 session id，路徑由後端快照決定） | T40 | Pi | ✅ | **Planner 審查** |
 | T42 | `api.getSessionIcon` + `state/icons.ts` 快取 hook + 測試 | T26 | Pi | ✅ | |
 | T43 | `SessionCard`、`DragGhost` 顯示圖示（失敗用首字母） | T42（實機要 T41） | Pi | ✅ | |
-| P09 | 效能檢查：閒置 CPU < 2%、App 記憶體 < 150 MB（release build）；必要時開 fix 任務 | T39, T43 | Planner | 🔧 | CPU 超標 → 開 T46、T47；記憶體通過 |
+| P09 | 效能檢查：閒置 CPU < 2%、App 記憶體 < 150 MB（release build）；必要時開 fix 任務 | T39, T43 | Planner | ✅ | 開 T46、T47 修正後通過 |
 | P10 | 收緊 CSP（`tauri.conf.json`，`img-src` 要允許 `data:`）+ 實機看圖示 | T41, T43 | Planner | ✅ | |
-| T46 | `ProcTracker`：只把新的／變過的 pid 交給 sysinfo，其他用 `proc_pidinfo` 讀記憶體 | P09 | Pi | ⬜ | **Planner 審查**（exe 必須沿用 sysinfo） |
-| T47 | `CatStage` 閒置時 `setTimeout` 睡到下一次換格；`CatAnimator.msUntilNextFrame()` | P09 | Pi | ⬜ | 可與 T46 平行 |
-| P11 | `pnpm tauri build` 產出 `.dmg`；提醒 Cat A 外型授權（PIXTA 參考）確認 | T46, T47, P10 | Planner | 🟡 | 打包流程已驗證；T46／T47 審完後重打最終版 |
+| T46 | `ProcTracker`：只把新的／變過的 pid 交給 sysinfo，其他用 `proc_pidinfo` 讀記憶體 | P09 | Pi | ✅ | **Planner 審查**（exe 必須沿用 sysinfo） |
+| T47 | `CatStage` 閒置時 `setTimeout` 睡到下一次換格；`CatAnimator.msUntilNextFrame()` | P09 | Pi | ✅ | 可與 T46 平行 |
+| P11 | `pnpm tauri build` 產出 `.dmg`；提醒 Cat A 外型授權（PIXTA 參考）確認 | T46, T47, P10 | Planner | ✅ | **M4 完成**；ad-hoc 簽章；授權待 Cam 確認 |
 
 ## M5 — 選做：只吃快取、選單列圖示
 
@@ -139,3 +139,5 @@
 2026-12-11｜P10｜✅ 完成（Planner）｜`tauri.conf.json`：`csp` 改成 `default-src 'self'`、`script-src 'self'`、`style-src 'self'`、`img-src 'self' data:`、`font-src 'self'`、`connect-src ipc: http://ipc.localhost`，並禁止 `object-src`、`base-uri`、`form-action`、`frame-src`。另外設 `devCsp`（多允許 `'unsafe-inline'` 樣式和 `ws://localhost:1420`），因為 Tauri 2.13 在 dev 模式會沿用 `csp`，而 Vite dev 會插入 `<style>` 並使用 HMR websocket。程式碼裡沒有 `innerHTML`、`eval`、`cssText`；React 的 `style` 屬性走 CSSOM，不受 `style-src` 限制。release build 實測：App 圖示（data URL）、四個字體、紙紋（data: SVG）、壓力條、貓的 canvas 都正常顯示。｜`chore(M4): tighten CSP for the release build (P10)`
 2026-12-11｜P09｜🔧 CPU 超標，開 T46、T47｜release build，量測 90 秒的 cputime 差值。**記憶體**：footprint 主行程 36–44 MB + WebContent 63–97 MB ≈ 100–136 MB（另有共用的 WebKit GPU 約 25 MB），< 150 MB，通過。**CPU**：視窗被遮住時主行程 2.4%；視窗可見時主行程 3.4–4.6%、WebContent 4.4–4.8%，超標。`sample` 找到兩個原因：① poller 執行緒約 1.7%：sysinfo 0.40 在 macOS 每刷新一個行程都會做兩次 `sysctl(KERN_PROCARGS2)`（`refresh_kind` 擋不掉；約 800 個行程，冷快取下約 20 ms／次）；② `CatStage` 一直用 rAF 每幀喚醒（60–120 Hz），但閒置時畫面每 170–750 ms 才換一格。scratch 參考實作（`ProcTracker` + 閒置 setTimeout）實測：poller 降到 0.26%，主行程 1.34%，WebContent 1.64%；瀏覽器實測換格間隔和 `durations` 誤差 < 10 ms，餵食、強制結束、吐方塊都正常，Console 沒有錯誤。**prototype 過程發現的陷阱**（已寫進 T46）：`proc_pidpath` 回傳解析後的實體路徑（`/System/Volumes/Preboot/Cryptexes/...`），和 sysinfo 的 exe 不同，不能拿來取代，否則 `safety.rs` 的 `/System/Library/` 檢查會失效；判斷行程有沒有 exec 改用 `pbi_comm`。｜（無程式改動；修正在 T46、T47）
 2026-12-11｜P11｜🟡 打包流程已驗證｜`pnpm tauri build` 約 35 秒產出 `TungCat.app`（3.6 MB）和 `TungCat_0.1.0_aarch64.dmg`（1.9 MB）。`hdiutil verify` 通過；掛載後有 `TungCat.app` 和 `Applications` 捷徑，bundle id `app.tungcat.desktop`。簽章是 ad-hoc（沒有 Developer ID、沒有公證），所以別台 Mac 下載後 Gatekeeper 會擋，要右鍵 → 打開，或在「系統設定 → 隱私權與安全性」允許。**提醒**：Cat A 外型原本參考 PIXTA 圖庫圖片，對外發佈前要確認授權，或把外型改到不再是原圖的複製（PRD §5）。T46／T47 審完後重打最終版。｜—
+2026-12-11｜T46、T47｜✅ 通過｜5 個檔案（`process/mod.rs`、`poller.rs`、`CatAnimator.ts`、`CatAnimator.test.ts`、`CatStage.tsx`）和 scratch 參考實作逐檔 `diff`，**完全相同**，沒有其他改動。**T46 安全審查**：名稱、exe、uid 一律沿用 sysinfo 的值，沒有用 `proc_pidpath`；`read_procs`、`safety.rs`、`killer.rs` 都沒動，killer 送 signal 前仍然每次重讀。`pnpm typecheck`、`pnpm test`（14 個檔案、111 項）、`cargo fmt --check`、`clippy -D warnings` 都通過；`cargo test` 65/65 連跑 3 次，沒有殘留的 `sleep`。**release 實測**（打包好的 TungCat.app，視窗可見，閒置 90 秒）：主行程 **0.79%**（原本 2.4–4.6%）、WebContent **0.94%**（原本 4.4–4.8%）；`sample` 10 秒，poller 執行緒忙碌 0.32%（原本 1.7%）。記憶體 footprint 主行程 39 MB + WebContent 87 MB = 127 MB。畫面：App 圖示、壓力條正常，鎖住的系統項目仍是虛線框，兩次截圖的貓是不同格（動畫有在跑）。T47 的瀏覽器驗證（換格間隔、餵食、吐方塊）在 P09 用同一份程式碼做過。｜`perf(M4): refresh only new or changed processes and let the cat stage sleep between frames (T46, T47)`
+2026-12-11｜P09、P11｜✅ M4 完成（Planner）｜P09：閒置 CPU 和記憶體都達標（數字見上一筆）。P11：用 T46／T47 之後的程式碼重新打包，`TungCat_0.1.0_aarch64.dmg` 1.9 MB（SHA-256 `cacaec4b…7f6a0`），`hdiutil verify` 通過；掛載後有 `TungCat.app` 和 `Applications` 捷徑，裡面的執行檔和剛才實測的 App 逐位元組相同。簽章是 ad-hoc，沒有公證，別台 Mac 要右鍵 → 打開。**對外發佈前**：確認 Cat A 外型（PIXTA 參考圖）的授權，或修改外型（PRD §5）。｜（PLAN／ARCHITECTURE 併入上面的 commit）

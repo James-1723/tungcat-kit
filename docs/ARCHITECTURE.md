@@ -84,10 +84,10 @@ tungcat-kit/
         ├── error.rs                # AppError（thiserror）→ 轉成 ipc::err 代碼字串
         ├── state.rs                # AppState
         ├── commands.rs             # #[tauri::command] 薄包裝，邏輯在下面的模組
-        ├── poller.rs               # Collector（持有 System + BundleCache）+ 背景 thread：收集 → 存 state → emit
+        ├── poller.rs               # Collector（持有 System + ProcTracker + BundleCache）+ 背景 thread：收集 → 存 state → emit
         ├── memory.rs               # MemoryStats（sysinfo + host_statistics64 + 壓力 sysctl）
         ├── process/
-        │   ├── mod.rs              # ProcInfo + collect_processes(&System)
+        │   ├── mod.rs              # ProcInfo + ProcTracker（增量：只把新的／pid 重用／exec 過的交給 sysinfo，其他用 proc_pidinfo 讀記憶體；exe 一律用 sysinfo 的）+ read_procs（killer 用，每次重讀）
         │   ├── bundle.rs           # 找最外層 .app、讀 Info.plist
         │   └── group.rs            # 純函式：Vec<ProcInfo> → Vec<Session>
         ├── safety.rs               # 純函式：lock_reason(&ProcInfo, self_pid)
@@ -218,7 +218,8 @@ pointerup 且 overCat ─► feed = confirm ─► ConfirmDialog
 
 ## 5. Canvas 與動畫
 
-- `CatStage` 以 `requestAnimationFrame` 驅動；每幀呼叫 `animator.update(dt)`、`particles.update(dt)`，再 `drawFrame` 與畫粒子。
+- `CatStage` 以 `requestAnimationFrame` 驅動；每次 tick 呼叫 `animator.update(dt)`、`particles.update(dt)`，畫面有變才 `drawFrame` 與畫粒子。
+- 有特效（粒子、問號）時每幀 tick；沒有時 `setTimeout` 睡到下一次換格（`animator.msUntilNextFrame()`，閒置時也看下一次插播），新 cue 或 resize 會 `wake()`。`dt` 上限 1000 ms。
 - canvas 實際像素 = CSS 尺寸 × `devicePixelRatio`；`ctx.imageSmoothingEnabled = false`；canvas 元素加 `pixelated` class。
 - 放大倍率：整數 ×6～×12，依舞台大小取最大可容納值；腳底貼地面線（距底 15%），水平置中。
 - 視窗隱藏時（`document.hidden`）停止 rAF，以符合閒置 CPU < 2%。

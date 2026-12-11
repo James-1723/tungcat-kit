@@ -95,6 +95,13 @@ export class CatAnimator {
     }
   }
 
+  /** 距離下一次換格還有幾毫秒；held 或已播完 → Infinity（不會再自己換格）。 */
+  msUntilNextFrame(): number {
+    if (this.held || this.finished) return Infinity;
+    const d = this.animations[this.current]?.durations[this.index] ?? Infinity;
+    return Math.max(0, d - this.elapsed);
+  }
+
   currentFrame(): Frame {
     const frame = this.animations[this.current]?.frames[this.index];
     if (!frame) {

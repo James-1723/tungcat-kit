@@ -10,6 +10,9 @@ import { CAT_MOUTH, CONFUSED_MS, QUESTION_AT, QUESTION_GLYPH, particleCount } fr
 import { catHitRect } from '../lib/hitTest';
 import { useAppStore, type CatCue } from '../state/store';
 
+/** 兩次 tick 間隔上限（閒置時會睡到下一次換格，最長一格 750 ms）。 */
+const MAX_DT_MS = 1000;
+
 /** 具名匯出。回傳一個鋪滿父層的 canvas（父層 <section> 已是 relative）。 */
 export function CatStage(): React.JSX.Element {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -36,6 +39,8 @@ export function CatStage(): React.JSX.Element {
     let dirty = true;
     let lastKey = '';
     let raf = 0;
+    let timer = 0;
+    let running = false;
     let last = 0;
     let confusedUntil = 0;
     let fxActive = false;
@@ -54,6 +59,7 @@ export function CatStage(): React.JSX.Element {
       particles.setGround(layout.y + 19 * layout.scale, layout.scale);
       useAppStore.getState().setCatRect(catHitRect(rect.left, rect.top, layout));
       dirty = true;
+      wake();
     };
 
     const observer = new ResizeObserver(resize);
@@ -99,11 +105,12 @@ export function CatStage(): React.JSX.Element {
       if (s.catCue.seq === lastSeq) return;
       lastSeq = s.catCue.seq;
       applyCue(s.catCue);
+      wake();
     });
 
     // tick
     const tick = (now: number) => {
-      const dt = Math.min(now - last, 100);
+      const dt = Math.min(now - last, MAX_DT_MS);
       last = now;
       animator.update(dt);
       particles.update(dt);
@@ -130,16 +137,37 @@ export function CatStage(): React.JSX.Element {
       }
       fxActive = fx;
 
-      raf = requestAnimationFrame(tick);
+      if (fx) {
+        raf = requestAnimationFrame(tick);
+      } else {
+        // 沒有特效：睡到下一次換格（或下一次插播），不要每幀喚醒
+        let wait = animator.msUntilNextFrame();
+        if (animator.action === 'idle') wait = Math.min(wait, scheduler.remainingMs);
+        if (Number.isFinite(wait)) {
+          timer = window.setTimeout(() => {
+            raf = requestAnimationFrame(tick);
+          }, wait);
+        }
+      }
     };
+
+    // 立刻排一次 tick（有新 cue、resize 時）
+    function wake() {
+      if (!running || document.hidden) return;
+      window.clearTimeout(timer);
+      cancelAnimationFrame(raf);
+      raf = requestAnimationFrame(tick);
+    }
 
     // visibility
     const start = () => {
+      running = true;
       last = performance.now();
       raf = requestAnimationFrame(tick);
     };
 
     const handleVisibilityChange = () => {
+      window.clearTimeout(timer);
       cancelAnimationFrame(raf);
       if (!document.hidden) start();
     };
@@ -147,6 +175,7 @@ export function CatStage(): React.JSX.Element {
     start();
 
     return () => {
+      window.clearTimeout(timer);
       cancelAnimationFrame(raf);
       observer.disconnect();
       unsubscribe();

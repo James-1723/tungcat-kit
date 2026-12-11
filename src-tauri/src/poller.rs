@@ -10,12 +10,13 @@ use crate::ipc::{MemorySnapshot, EVENT_SNAPSHOT};
 use crate::memory::read_memory_stats;
 use crate::process::bundle::BundleCache;
 use crate::process::group::group_sessions;
-use crate::process::refresh_and_collect;
+use crate::process::ProcTracker;
 use crate::state::AppState;
 
 /// 持有 sysinfo::System 與 bundle 快取，跨輪詢重複使用（省 CPU）。
 pub struct Collector {
     sys: System,
+    tracker: ProcTracker,
     bundles: BundleCache,
     self_pid: u32,
     current_uid: u32,
@@ -28,6 +29,7 @@ impl Collector {
             .map_err(|e| format!("os-error: {}", e))?;
         Ok(Self {
             sys,
+            tracker: ProcTracker::new(),
             bundles: BundleCache::new(),
             self_pid,
             current_uid,
@@ -35,12 +37,12 @@ impl Collector {
     }
 
     /// 1. stats = read_memory_stats(&mut self.sys)
-    /// 2. procs = refresh_and_collect(&mut self.sys)
+    /// 2. procs = self.tracker.collect(&mut self.sys)（增量，見 `ProcTracker`）
     /// 3. sessions = group_sessions(&procs, self_pid, current_uid, |root| bundles.get(root))
     /// 4. taken_at_ms = 現在的 Unix 毫秒
     pub fn snapshot(&mut self) -> MemorySnapshot {
         let stats = read_memory_stats(&mut self.sys);
-        let procs = refresh_and_collect(&mut self.sys);
+        let procs = self.tracker.collect(&mut self.sys);
 
         let bundles = &mut self.bundles;
         let sessions = group_sessions(&procs, self.self_pid, self.current_uid, |root| {

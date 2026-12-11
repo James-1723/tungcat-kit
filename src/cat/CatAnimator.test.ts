@@ -87,4 +87,19 @@ describe('CatAnimator', () => {
     a.update(0);
     expect(a.frameIndex).toBe(idxBefore);
   });
+
+  it('msUntilNextFrame：剩餘時間、held 與播完是 Infinity', () => {
+    const a = new CatAnimator();
+    a.play('idle', { loop: true });
+    expect(a.msUntilNextFrame()).toBe(idleD[0]);
+    a.update(100);
+    expect(a.msUntilNextFrame()).toBe(idleD[0]! - 100);
+    a.hold('eat', 1);
+    expect(a.msUntilNextFrame()).toBe(Infinity);
+    const lickD = CAT_A_ANIMATIONS.lick.durations;
+    a.play('lick');
+    a.update(lickD.reduce((x, y) => x + y, 0));
+    expect(a.isFinished).toBe(true);
+    expect(a.msUntilNextFrame()).toBe(Infinity);
+  });
 });
