@@ -50,14 +50,17 @@
 
 ## M2 — Cat A 移植 + 播放器（idle / 舔毛 / 伸懶腰）
 
+> 任務檔已寫（2026-12-11）。Planner 先在 scratch 寫參考實作：tsc 通過、測試 24 個全過，瀏覽器實測腳底與地面線同在 559 px、無半透明像素。
+> **執行順序**：T19、T20、T22 可平行 → T21（要 T20）→ T23（要 T19–T21）。T22 在 M3 的 T32 才接上畫面。
+
 | # | 標題 | 相依 | 負責 | 狀態 | 備註 |
 |---|---|---|---|---|---|
-| P07 | 複製 `reference/catA.ts` → `src/sprites/catA.ts`、`catA.test.ts`、`SPRITES.md` | T01 | Planner | ⬜ | 像素一字不改（prompt 03） |
-| T19 | `cat/drawFrame.ts` 純函式 + 測試（mock ctx） | P07 | Pi | ⬜ | |
+| P07 | 複製 `reference/catA.ts` → `src/sprites/catA.ts`、`catA.test.ts`、`SPRITES.md` | T01 | Planner | ✅ | SHA-256 相同；測試以 `?raw` 比對原檔 |
+| T19 | `cat/drawFrame.ts` 純函式 + 測試（mock ctx） | P07 | Pi | ⬜ | 可與 T20、T22 平行 |
 | T20 | `cat/CatAnimator.ts`（play / update / currentFrame）+ 測試 | P07 | Pi | ⬜ | 不碰 DOM |
 | T21 | `cat/idleScheduler.ts`（6–15 秒隨機插 lick/stretch）+ 測試 | T20 | Pi | ⬜ | 注入 random 以便測試 |
 | T22 | `cat/ParticleSystem.ts`（cacheBlock：重力、彈跳、堆疊、淡出）+ 測試 | P07 | Pi | ⬜ | 顏色用調色盤 C / c |
-| T23 | `CatStage.tsx`：canvas、resize、DPR、地面線、整數倍放大、idle 循環 | T19–T21, T05 | Pi | ⬜ | 視窗隱藏時停 rAF |
+| T23 | `cat/layout.ts` + `CatStage.tsx`：canvas、resize、DPR、貼地、整數倍放大、idle 循環；接進 `App.tsx` | T19–T21 | Pi | ⬜ | 視窗隱藏時停 rAF；只在換格時重畫 |
 
 ## M3 — 拖曳餵貓 + 確認 + 結束行程 + 吐快取動畫
 
@@ -105,3 +108,4 @@
 2026-12-11｜T05｜✅ 通過｜`App.tsx` 與規格一致，只改這一個檔案。`pnpm typecheck`、`pnpm build` 通過。瀏覽器 1200×780 實測：頂欄 64 / 底欄 56 / 左欄 320，地面線距底 15.3%，卡片 hover 0ms 反轉、鎖住卡片透明虛線框且 hover 不變、`cursor: not-allowed`；960×640 無整頁捲軸。｜`feat(M0): add four-region app shell layout with placeholder sessions (T05)`
 2026-12-11｜P05｜✅ M0 完成｜`pnpm check` 全綠（vitest 19/19、cargo test 3/3）。`pnpm tauri dev`：Vite 1420 啟動、Rust 編譯完成、`target/debug/tungcat` 執行並建立一般視窗，log 無 panic / error。（視窗截圖因 Claude App 中途結束未取得；畫面內容已在瀏覽器驗證。）｜（併入上面三個 commit，或合成一個：`feat(M0): complete project skeleton (T03–T05)`）
 2026-12-11｜T06–T18｜✅ 通過（M1 全部 13 個任務）｜改動都在任務範圍內；`ipc.rs`、`ipc.ts`、`tauri.conf.json`、capabilities 沒被動過，沒有 `package-lock.json`。**安全規則（T07）逐行審過**：判斷順序、名稱大小寫敏感、讀不到 uid 也鎖，都與規格一致。`cargo fmt --check`、`cargo clippy --all-targets` 都沒有警告；`cargo test` 44/44（第二次收集 9.3 ms；記憶體實測：總量 24 GB、已用 16.3 GB、壓力 Normal）。前端 `pnpm typecheck`、`pnpm build` 通過，vitest 29/29。瀏覽器假資料實測：清單 8 筆，隱藏 mDNSResponder 和 TungCat；頂欄數字每 2 秒變動；搜 `mdns` 剩 1 筆且顯示 `LOCKED · OTHER USER`；搜 `zzz` 顯示 NO MATCH。`pnpm tauri dev` 連續跑 3 分鐘以上沒有 panic，RSS 140 MB、CPU 3.6%（debug build）。小瑕疵：`SessionCard` 用了 `as LockReason` 型別斷言，不影響行為，不另開修正任務。Pi 這次都有貼驗收輸出，但 T12 的 Console 結果和 T18 的實機勾選項目沒做。｜`feat(M1): read memory stats and process sessions in Rust, render live session list (T06–T18)`
+2026-12-11｜P07｜✅ 完成（Planner）｜`reference/catA.ts` → `src/sprites/catA.ts` 逐位元組複製（SHA-256 `f3f47f72…de7239`）。`catA.test.ts` 18 項：用 Vite `?raw` 匯入比對兩份原始檔（不需要 `@types/node`；已確認改一個字元就會失敗）、28×20、調色盤字元、frames/durations 等長、五個動作與 PRD 格數。另寫 `docs/SPRITES.md`。｜（`src/sprites/` 已隨 M1 commit 一起提交；`SPRITES.md` 與 M2 任務檔併入下一個 commit：`docs(M2): add SPRITES.md and M2 task files (P07, T19–T23)`）

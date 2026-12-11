@@ -54,7 +54,8 @@ tungcat-kit/
 │   │   ├── drawFrame.ts            # 純函式：把一格畫到 ctx
 │   │   ├── CatAnimator.ts          # 動畫狀態機（play/update/currentFrame）
 │   │   ├── idleScheduler.ts        # 6–15 秒隨機插入 lick / stretch
-│   │   └── ParticleSystem.ts       # 快取方塊粒子（重力、彈跳、堆疊、淡出）
+│   │   ├── ParticleSystem.ts       # 快取方塊粒子（重力、彈跳、堆疊、淡出）
+│   │   └── layout.ts               # 整數倍放大、貼地、置中（純函式）
 │   └── components/
 │       ├── TopBar.tsx              # logo + PressureBar + 已用/總量
 │       ├── PressureBar.tsx
