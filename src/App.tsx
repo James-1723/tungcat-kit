@@ -2,6 +2,7 @@ import type React from 'react';
 import { useSnapshotListener } from './hooks/useSnapshotListener';
 import { TopBar } from './components/TopBar';
 import { SessionList } from './components/SessionList';
+import { CatStage } from './components/CatStage';
 
 export default function App(): React.JSX.Element {
   useSnapshotListener();
@@ -13,7 +14,7 @@ export default function App(): React.JSX.Element {
       {/* 舞台 */}
       <section className="relative bg-ground grain grid place-items-center">
         <p className="absolute left-4 top-4 font-mono text-meta uppercase">FIG. 01 · Cat A</p>
-        <p className="font-display text-display uppercase">Cat stage</p>
+        <CatStage />
         {/* 地面線：距底 15% 的 2px 墨線 */}
         <div className="absolute left-0 right-0 bottom-[15%] border-t-2 border-ink" />
       </section>
