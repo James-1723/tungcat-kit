@@ -39,7 +39,8 @@ tungcat-kit/
 │   ├── types/ipc.ts                # IPC 契約（Planner）
 │   ├── lib/
 │   │   ├── format.ts               # formatBytes / formatPercent 等純函式
-│   │   ├── api.ts                  # 型別化的 invoke / listen 包裝
+│   │   ├── api.ts                  # 型別化的 invoke / listen 包裝（瀏覽器中改用假資料）
+│   │   ├── mockSnapshot.ts         # 瀏覽器開發用的假 MemorySnapshot
 │   │   └── hitTest.ts              # 點是否落在矩形內等純函式
 │   ├── state/
 │   │   └── store.ts                # Zustand store（§4）
@@ -78,7 +79,7 @@ tungcat-kit/
         ├── error.rs                # AppError（thiserror）→ 轉成 ipc::err 代碼字串
         ├── state.rs                # AppState
         ├── commands.rs             # #[tauri::command] 薄包裝，邏輯在下面的模組
-        ├── poller.rs               # 背景 thread：收集 → 存 state → emit
+        ├── poller.rs               # Collector（持有 System + BundleCache）+ 背景 thread：收集 → 存 state → emit
         ├── memory.rs               # MemoryStats（sysinfo + host_statistics64 + 壓力 sysctl）
         ├── process/
         │   ├── mod.rs              # ProcInfo + collect_processes(&System)
@@ -96,7 +97,7 @@ tungcat-kit/
 |---|---|---|---|
 | `ipc` | 跨 IPC 的型別、事件/command 名稱、錯誤代碼 | ✅ | 序列化測試（已有） |
 | `error` | `AppError` enum，`impl From<AppError> for String`（輸出 `ipc::err::*` 代碼） | ✅ | — |
-| `state` | `AppState { latest: Mutex<Option<MemorySnapshot>>, interval_ms: AtomicU32, self_pid: u32 }` | — | — |
+| `state` | `AppState { latest: Mutex<Option<MemorySnapshot>>, interval_ms: AtomicU32, self_pid: u32, current_uid: u32 }` | — | 單元測試 |
 | `memory` | 讀整機記憶體 → `ipc::MemoryStats` | ❌（系統呼叫） | smoke test：total > 0 |
 | `process::mod` | `ProcInfo` 與 `collect_processes` | ❌ | smoke test |
 | `process::bundle` | `app_bundle_root(exe: &Path) -> Option<PathBuf>`（純）、`read_bundle_info(root) -> Option<BundleInfo>` | 部分 | 路徑解析測試 |
@@ -121,11 +122,15 @@ pub struct ProcInfo {
 
 **分組規則**：exe 路徑中**第一個**以 `.app` 結尾的路徑元件 = bundle root（所以 Chrome 的 `…/Google Chrome.app/Contents/Frameworks/…/Google Chrome Helper.app/…` 會歸到 `Google Chrome.app`）。Session id 優先序：`CFBundleIdentifier` → `exe:<bundle root 或 exe 路徑>` → `pid:<pid>`。組內任一行程被鎖 → 整組鎖；多個理由時優先序 `selfApp > systemProcess > rootOwned`。
 
-**安全規則（PRD §7，硬性）**：
-- 黑名單名稱：`kernel_task`、`launchd`、`WindowServer`、`loginwindow`、`Finder`、`Dock`、`SystemUIServer`。
-- `uid == 0` → `rootOwned`；pid == 自己 → `selfApp`；`pid <= 1` 一律拒絕。
-- 不用 `sudo`、不呼叫 `purge`、不碰 `/System`、`/Library`。
+**安全規則（PRD §7，硬性；實作在 `safety.rs`）**，依序判斷，第一個符合者決定：
+1. pid == 自己 → `selfApp`
+2. `pid <= 1`，或名稱完全等於 `kernel_task`、`launchd`、`WindowServer`、`loginwindow`、`Finder`、`Dock`、`SystemUIServer` → `systemProcess`
+3. 執行檔路徑以 `/System/Library/`、`/usr/libexec/`、`/usr/sbin/`、`/sbin/` 開頭 → `systemProcess`
+4. uid ≠ 目前使用者（含 root、其他使用者、**讀不到 uid**）→ `rootOwned`
+- 不用 `sudo`、不呼叫 `purge`、不執行外部指令、不碰 `/System`、`/Library`。
 - `killer` 送 signal 前對每個 pid **重新** 取一次 `ProcInfo` 並跑 `safety`，不信任前端。
+
+**清單顯示規則（前端 `filterSessions`）**：沒有搜尋時隱藏「鎖住且 < 100 MB」的 session（實測 553 個 session 中 491 個是鎖住的系統小行程）；有搜尋時全部可搜到。
 
 ## 3. Tauri commands 與 events
 

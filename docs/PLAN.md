@@ -28,22 +28,25 @@
 
 ## M1 — Rust 記憶體/行程讀取 + 前端 Session 清單（無貓）
 
+> 任務檔已寫（2026-12-11）。Planner 先在 scratch 寫參考實作並通過編譯與測試（Rust 8 項、前端 tsc + vitest + 瀏覽器），規格中的簽章與片段皆已驗證。
+> **執行順序**：Rust 鏈 T06→T07→T08→T09→T10→T11→T12 **必須依序**（都會改 `lib.rs` 或 `process/mod.rs`）；前端鏈 T13→T14→T15、T16→T17→T18 可與 Rust 鏈平行。
+
 | # | 標題 | 相依 | 負責 | 狀態 | 備註 |
 |---|---|---|---|---|---|
-| T06 | 加 `sysinfo`/`libc`/`plist` 依賴；`process/mod.rs`：`ProcInfo` + `collect_processes` | T03 | Pi | ⬜ | 提醒：sysinfo 記憶體已是 bytes |
-| T07 | `safety.rs`：`lock_reason()` 純函式 + 測試 | T06 | Pi | ⬜ | Planner 審查（安全） |
-| T08 | `process/bundle.rs`：`app_bundle_root()` + `read_bundle_info()` + 測試 | T06 | Pi | ⬜ | |
-| T09 | `process/group.rs`：`group_sessions()` 純函式 + 測試 | T07, T08 | Pi | ⬜ | |
-| T10 | `memory.rs`：`host_statistics64` + 壓力 sysctl → `MemoryStats` | T03 | Pi | ⬜ | |
-| T11 | `state.rs` + `error.rs` | T03 | Pi | ⬜ | |
-| T12 | `poller.rs` + `commands.rs`（get_snapshot / set_poll_interval）+ `lib.rs` 接線 | T09, T10, T11 | Pi | ⬜ | |
-| T13 | `src/lib/api.ts`：型別化 `call()` / `onSnapshot()` | T01 | Pi | ⬜ | |
-| T14 | `src/state/store.ts`（snapshot、search）+ 測試；加 `zustand@5.1.0` | T01 | Pi | ⬜ | |
-| T15 | `hooks/useSnapshotListener.ts` | T13, T14 | Pi | ⬜ | |
-| T16 | `SessionCard.tsx`（含鎖住樣式、首字母圖示） | T04, T05 | Pi | ⬜ | |
-| T17 | `SessionList.tsx`（搜尋、排序、空狀態） | T14, T16 | Pi | ⬜ | |
-| T18 | `TopBar.tsx`（已用/總量文字）+ `App.tsx` 接上清單與 listener | T15, T17 | Pi | ⬜ | |
-| P06 | M1 整合驗收：與「活動監視器」比對數字誤差、閒置 CPU | T06–T18 | Planner | ⬜ | |
+| T06 | 加 `sysinfo`/`libc`/`plist` 依賴；`process/mod.rs`：`ProcInfo` + `refresh_and_collect` | T03 | Pi | ✅ | sysinfo 0.40：建構子回傳 Result、記憶體是 bytes |
+| T07 | `safety.rs`：`lock_reason()` 純函式 + 測試 | T06 | Pi | ✅ | Planner 審查（安全） |
+| T08 | `process/bundle.rs`：`app_bundle_root()` + `read_bundle_info()` + 測試 | T06 | Pi | ✅ | |
+| T09 | `process/group.rs`：`group_sessions()` 純函式 + 測試 | T07, T08 | Pi | ✅ | |
+| T10 | `memory.rs`：`host_statistics64` + 壓力 sysctl → `MemoryStats` | T09 | Pi | ✅ | 用 `libc`（mach2 0.4 沒有此 API） |
+| T11 | `state.rs` + `error.rs` | T10 | Pi | ✅ | |
+| T12 | `poller.rs` + `commands.rs`（get_snapshot / set_poll_interval）+ `lib.rs` 接線 | T09, T10, T11 | Pi | ✅ | |
+| T13 | `src/lib/api.ts` + `mockSnapshot.ts`（瀏覽器假資料） | T01 | Pi | ✅ | 可與 Rust 鏈平行 |
+| T14 | `src/state/store.ts`（snapshot、search、`filterSessions`）+ 測試；加 `zustand@5.1.0` | T13 | Pi | ✅ | |
+| T15 | `hooks/useSnapshotListener.ts` | T13, T14 | Pi | ✅ | |
+| T16 | `SessionCard.tsx`（含鎖住樣式、首字母圖示） | T04, T05 | Pi | ✅ | |
+| T17 | `SessionList.tsx`（搜尋、排序、空狀態） | T14, T16 | Pi | ✅ | |
+| T18 | `TopBar.tsx`（已用/總量文字）+ `App.tsx` 接上清單與 listener | T15, T17（實機驗收需 T12） | Pi | ✅ | |
+| P06 | M1 整合驗收：與「活動監視器」比對數字誤差、閒置 CPU | T06–T18 | Planner | 🟡 | 自動驗收已過；剩實機畫面目視（見審查紀錄） |
 
 ## M2 — Cat A 移植 + 播放器（idle / 舔毛 / 伸懶腰）
 
@@ -101,3 +104,4 @@
 2026-12-11｜T04｜✅ 通過（含 Planner 小修）｜三個函式與規格一致，原測試 18/18。Planner 補測邊界值發現 `formatBytes(1024² − 1)` 顯示 `1024.0 KB`（規格沒寫四捨五入跨單位，屬 Planner 規格漏洞）；已在 `format.ts` 加 6 行進位處理、`format.test.ts` 加 1 個測試，現 19/19。報告驗收輸出同樣是空的。｜`feat(M0): add byte/percent formatting utils with tests (T04)`
 2026-12-11｜T05｜✅ 通過｜`App.tsx` 與規格一致，只改這一個檔案。`pnpm typecheck`、`pnpm build` 通過。瀏覽器 1200×780 實測：頂欄 64 / 底欄 56 / 左欄 320，地面線距底 15.3%，卡片 hover 0ms 反轉、鎖住卡片透明虛線框且 hover 不變、`cursor: not-allowed`；960×640 無整頁捲軸。｜`feat(M0): add four-region app shell layout with placeholder sessions (T05)`
 2026-12-11｜P05｜✅ M0 完成｜`pnpm check` 全綠（vitest 19/19、cargo test 3/3）。`pnpm tauri dev`：Vite 1420 啟動、Rust 編譯完成、`target/debug/tungcat` 執行並建立一般視窗，log 無 panic / error。（視窗截圖因 Claude App 中途結束未取得；畫面內容已在瀏覽器驗證。）｜（併入上面三個 commit，或合成一個：`feat(M0): complete project skeleton (T03–T05)`）
+2026-12-11｜T06–T18｜✅ 通過（M1 全部 13 個任務）｜改動都在任務範圍內；`ipc.rs`、`ipc.ts`、`tauri.conf.json`、capabilities 沒被動過，沒有 `package-lock.json`。**安全規則（T07）逐行審過**：判斷順序、名稱大小寫敏感、讀不到 uid 也鎖，都與規格一致。`cargo fmt --check`、`cargo clippy --all-targets` 都沒有警告；`cargo test` 44/44（第二次收集 9.3 ms；記憶體實測：總量 24 GB、已用 16.3 GB、壓力 Normal）。前端 `pnpm typecheck`、`pnpm build` 通過，vitest 29/29。瀏覽器假資料實測：清單 8 筆，隱藏 mDNSResponder 和 TungCat；頂欄數字每 2 秒變動；搜 `mdns` 剩 1 筆且顯示 `LOCKED · OTHER USER`；搜 `zzz` 顯示 NO MATCH。`pnpm tauri dev` 連續跑 3 分鐘以上沒有 panic，RSS 140 MB、CPU 3.6%（debug build）。小瑕疵：`SessionCard` 用了 `as LockReason` 型別斷言，不影響行為，不另開修正任務。Pi 這次都有貼驗收輸出，但 T12 的 Console 結果和 T18 的實機勾選項目沒做。｜`feat(M1): read memory stats and process sessions in Rust, render live session list (T06–T18)`

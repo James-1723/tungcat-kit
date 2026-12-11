@@ -1,8 +1,32 @@
+pub mod commands;
+pub mod error;
 pub mod ipc;
+pub mod memory;
+pub mod poller;
+pub mod process;
+pub mod safety;
+pub mod state;
 
-/// 啟動 Tauri App。M1 起會在這裡加 `.manage(...)`、`.setup(...)`、`.invoke_handler(...)`。
+use tauri::Manager;
+
+/// 啟動 Tauri App。
 pub fn run() {
     tauri::Builder::default()
+        .setup(|app| {
+            let self_pid = std::process::id();
+            let uid = safety::current_uid();
+            app.manage(state::AppState::new(self_pid, uid));
+            // 先同步收集一次，確保前端第一次 get_snapshot 一定有資料
+            let mut collector = poller::Collector::new(self_pid, uid)?;
+            app.state::<state::AppState>()
+                .store_snapshot(collector.snapshot());
+            poller::spawn(app.handle().clone(), collector);
+            Ok(())
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::get_snapshot,
+            commands::set_poll_interval
+        ])
         .run(tauri::generate_context!())
         .expect("error while running TungCat");
 }
