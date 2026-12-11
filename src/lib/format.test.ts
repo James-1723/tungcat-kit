@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatBytes, formatPercent, formatUsedTotal } from './format';
+import { formatBytes, formatClock, formatPercent, formatUsedTotal } from './format';
 
 describe('formatBytes', () => {
   it('should handle 0', () => {
@@ -81,5 +81,12 @@ describe('formatUsedTotal', () => {
 
   it('should handle negative numbers', () => {
     expect(formatUsedTotal(-100, 1000)).toBe('0.0 / 0.0 GB');
+  });
+});
+
+describe('formatClock', () => {
+  it('本地時間 HH:MM:SS，補零、24 小時制', () => {
+    expect(formatClock(new Date(2026, 0, 2, 3, 4, 5).getTime())).toBe('03:04:05');
+    expect(formatClock(new Date(2026, 11, 31, 23, 59, 9).getTime())).toBe('23:59:09');
   });
 });

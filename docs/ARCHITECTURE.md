@@ -38,13 +38,15 @@ tungcat-kit/
 │   │   └── theme.css               # @theme tokens + brut-* utility（Planner）
 │   ├── types/ipc.ts                # IPC 契約（Planner）
 │   ├── lib/
-│   │   ├── format.ts               # formatBytes / formatPercent 等純函式
+│   │   ├── format.ts               # formatBytes / formatPercent / formatClock 等純函式
+│   │   ├── pressureBars.ts         # 壓力條 20 根直條的高度與顏色（純函式）
 │   │   ├── api.ts                  # 型別化的 invoke / listen 包裝（瀏覽器中改用假資料）
 │   │   ├── mockSnapshot.ts         # 瀏覽器開發用的假 MemorySnapshot
 │   │   └── hitTest.ts              # pointInRect、catHitRect（貓身在視窗中的矩形）
 │   ├── state/
 │   │   ├── store.ts                # Zustand store（§4）
-│   │   └── feed.ts                 # 餵食流程（確認 → TERM → 問強制 → 收尾），api 可注入
+│   │   ├── feed.ts                 # 餵食流程（確認 → TERM → 問強制 → 收尾），api 可注入
+│   │   └── icons.ts                # App 圖示快取（模組層級 Map，不進 store）+ useSessionIcon
 │   ├── hooks/
 │   │   ├── useSnapshotListener.ts  # 啟動時 get_snapshot + listen(EVENTS.snapshot)
 │   │   └── usePointerDrag.ts       # 卡片拖曳（pointer events）
@@ -60,7 +62,7 @@ tungcat-kit/
 │   │   └── feedFx.ts               # 方塊數量公式、嘴巴位置、問號像素字
 │   └── components/
 │       ├── TopBar.tsx              # logo + PressureBar + 已用/總量
-│       ├── PressureBar.tsx
+│       ├── PressureBar.tsx         # 20 根磁帶直條 + 壓力標籤
 │       ├── SessionList.tsx         # 搜尋框 + 卡片清單
 │       ├── SessionCard.tsx
 │       ├── CatStage.tsx            # canvas、resize、DPR、地面線、接收 catCue
@@ -68,7 +70,7 @@ tungcat-kit/
 │       ├── ConfirmDialog.tsx       # 通用確認對話框
 │       ├── FeedFlow.tsx            # 餵食流程控制（確認 → terminate → 是否強制）
 │       ├── BottomBar.tsx           # 已回收 XX MB + EventLog
-│       └── EventLog.tsx
+│       └── EventLog.tsx            # 最新一筆 + LOG · N 按鈕 → 往上展開的紀錄面板
 └── src-tauri/
     ├── Cargo.toml
     ├── build.rs                    # tauri_build::build()
@@ -90,7 +92,7 @@ tungcat-kit/
         │   └── group.rs            # 純函式：Vec<ProcInfo> → Vec<Session>
         ├── safety.rs               # 純函式：lock_reason(&ProcInfo, self_pid)
         ├── killer.rs               # SIGTERM / SIGKILL + 等待
-        ├── icon.rs                 # (M4) .icns → PNG data URL
+        ├── icon.rs                 # (M4) Info.plist CFBundleIconFile → .icns → 挑 ≥64px → PNG data URL（只讀檔）
         └── cache.rs                # (M5) ~/Library/Caches/<bundle-id> 大小 + 移到垃圾桶
 ```
 
@@ -163,7 +165,7 @@ pub struct ProcInfo {
  ├─ <TopBar>            ← stats
  │   └─ <PressureBar>   ← stats.pressure, usedBytes/totalBytes
  ├─ <SessionList>       ← sessions（filter by search）, search
- │   └─ <SessionCard>×N ← session, locked；onPointerDown → usePointerDrag
+ │   └─ <SessionCard>×N ← session, locked；onPointerDown → usePointerDrag；useSessionIcon
  ├─ <CatStage>          ← catCue；回報 catRect 到 store
  │   ├─ CatAnimator + idleScheduler
  │   └─ ParticleSystem

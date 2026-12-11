@@ -71,3 +71,13 @@ export function formatUsedTotal(usedBytes: number, totalBytes: number): string {
 
   return `${usedGB.toFixed(1)} / ${totalGB.toFixed(1)} GB`;
 }
+
+/**
+ * 事件紀錄的時間：本地時間 `HH:MM:SS`（24 小時制，補零）。
+ * 例：formatClock(new Date(2026, 0, 2, 3, 4, 5).getTime()) → "03:04:05"
+ */
+export function formatClock(atMs: number): string {
+  const d = new Date(atMs);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${pad(d.getHours())}:${pad(d.getMinutes())}:${pad(d.getSeconds())}`;
+}

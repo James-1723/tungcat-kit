@@ -62,7 +62,7 @@
 | T22 | `cat/ParticleSystem.ts`（cacheBlock：重力、彈跳、堆疊、淡出）+ 測試 | P07 | Pi | ✅ | 顏色用調色盤 C / c |
 | T23 | `cat/layout.ts` + `CatStage.tsx`：canvas、resize、DPR、貼地、整數倍放大、idle 循環；接進 `App.tsx` | T19–T21 | Pi | ✅ | 視窗隱藏時停 rAF；只在換格時重畫 |
 
-## M3 — 拖曳餵貓 + 確認 + 結束行程 + 吐快取動畫
+## M3 — 拖曳餵貓 + 確認 + 結束行程 + 吐快取動畫 ✅
 
 > 任務檔已寫（2026-12-11）。Planner 先在 scratch 寫參考實作：Rust 56 個測試全過、clippy 無警告（含真的開 `sleep` 子行程測 SIGTERM / 倖存者 / SIGKILL / 拒絕自己與 pid ≤ 1），並把 T32 → T33 的任務程式碼逐段貼回驗證 fmt/clippy/test；前端 tsc 通過、測試 82 個全過，瀏覽器實測拖曳、hover 張嘴、確認框（focus 在取消、Esc／Enter 都是取消）、吃掉後吐方塊堆疊、Spotify 強制結束、node 失敗問號。
 > 原規劃的 T24–T32 拆細成 T24–T36（每個任務 1–3 個檔案），M4／M5 編號順延 4。
@@ -72,39 +72,50 @@
 
 | # | 標題 | 相依 | 負責 | 狀態 | 備註 |
 |---|---|---|---|---|---|
-| T24 | `lib/hitTest.ts`：`pointInRect`、`catHitRect` + 測試 | — | Pi | ⬜ | |
-| T25 | store 擴充：drag / catRect / feed / catCue / reclaimed / log + 測試 | T24 | Pi | ⬜ | 拖曳判定在 store 裡 |
-| T26 | `api.ts`：`terminateSession` / `forceKillSession` + 瀏覽器假資料 | — | Pi | ⬜ | 假資料：Spotify 有倖存者、node 失敗 |
-| T27 | `state/feed.ts` 餵食流程（確認 → TERM → 問強制 → 收尾）+ 測試 | T25, T26 | Pi | ⬜ | api 可注入 |
-| T28 | `ConfirmDialog.tsx`（focus 在取消、Esc 取消、Enter 不確認） | — | Pi | ⬜ | |
-| T29 | `hooks/usePointerDrag.ts` + `DragGhost.tsx` | T25 | Pi | ⬜ | 不用 HTML5 DnD |
-| T30 | `SessionCard` 接拖曳；`App` 掛 `DragGhost` | T29 | Pi | ⬜ | |
-| T31 | `CatStage`（一）：回報 catRect、hover → eat 第 1 格、`brut-target` | T24, T25 | Pi | ⬜ | |
-| T32 | `killer.rs`（一）：`belongs_to` / `plan_kill` 純函式 + `process::read_procs` | — | Pi | ⬜ | **Planner 安全審查必做** |
-| T33 | `killer.rs`（二）：`send_signal`（擋 pid ≤ 1）/ `wait_for_exit` / `execute` + 真子行程測試 | T32 | Pi | ⬜ | **Planner 安全審查必做** |
-| T34 | `commands.rs`：async `terminate_session` / `force_kill_session` + 註冊 | T33 | Pi | ⬜ | **Planner 安全審查必做** |
-| T35 | `FeedFlow.tsx` + 底欄顯示回收量／最新紀錄 | T27, T28, T30 | Pi | ⬜ | |
-| T36 | `cat/feedFx.ts` + `CatStage`（二）：eat 循環、vomit index 5 噴方塊（16 MB 一顆，4–80）、confused 問號 | T22, T31, T35 | Pi | ⬜ | |
-| P08 | M3 安全審查（PRD §7 全條）+ 實機餵食測試（用 `sleep` 假 App） | T32–T36 | Planner | ⬜ | |
+| T24 | `lib/hitTest.ts`：`pointInRect`、`catHitRect` + 測試 | — | Pi | ✅ | |
+| T25 | store 擴充：drag / catRect / feed / catCue / reclaimed / log + 測試 | T24 | Pi | ✅ | 拖曳判定在 store 裡 |
+| T26 | `api.ts`：`terminateSession` / `forceKillSession` + 瀏覽器假資料 | — | Pi | ✅ | 假資料：Spotify 有倖存者、node 失敗 |
+| T27 | `state/feed.ts` 餵食流程（確認 → TERM → 問強制 → 收尾）+ 測試 | T25, T26 | Pi | ✅ | api 可注入 |
+| T28 | `ConfirmDialog.tsx`（focus 在取消、Esc 取消、Enter 不確認） | — | Pi | ✅ | |
+| T29 | `hooks/usePointerDrag.ts` + `DragGhost.tsx` | T25 | Pi | ✅ | 不用 HTML5 DnD |
+| T30 | `SessionCard` 接拖曳；`App` 掛 `DragGhost` | T29 | Pi | ✅ | |
+| T31 | `CatStage`（一）：回報 catRect、hover → eat 第 1 格、`brut-target` | T24, T25 | Pi | ✅ | |
+| T32 | `killer.rs`（一）：`belongs_to` / `plan_kill` 純函式 + `process::read_procs` | — | Pi | ✅ | **Planner 安全審查必做** |
+| T33 | `killer.rs`（二）：`send_signal`（擋 pid ≤ 1）/ `wait_for_exit` / `execute` + 真子行程測試 | T32 | Pi | ✅ | **Planner 安全審查必做** |
+| T34 | `commands.rs`：async `terminate_session` / `force_kill_session` + 註冊 | T33 | Pi | ✅ | **Planner 安全審查必做** |
+| T35 | `FeedFlow.tsx` + 底欄顯示回收量／最新紀錄 | T27, T28, T30 | Pi | ✅ | |
+| T36 | `cat/feedFx.ts` + `CatStage`（二）：eat 循環、vomit index 5 噴方塊（16 MB 一顆，4–80）、confused 問號 | T22, T31, T35 | Planner | ✅ | 使用者指示由 Planner 執行 |
+| P08 | M3 安全審查（PRD §7 全條）+ 實機餵食測試（用 `sleep` 假 App） | T32–T36 | Planner | ✅ | |
 
-## M4 — 打磨：壓力條、事件紀錄、打包 `.dmg`
+## M4 — 打磨：壓力條、事件紀錄、App 圖示、打包 `.dmg`
+
+> 任務檔已寫（2026-12-11）。Planner 先在 scratch 寫參考實作：Rust 62 個測試全過、clippy 無警告；`icon.rs` 在本機 121 個 App 實測 117 個拿得到圖示（平均 11 KB、約 2 ms／個；拿不到的是沒有 `CFBundleIconFile` 或 JPEG 2000 圖示，用首字母）。前端 tsc 通過、測試全過；瀏覽器 1200×780 與 960×640 實測壓力條三種壓力配色、事件紀錄面板開關（Esc 關閉）、卡片圖示與首字母備援、沒有橫向捲軸。
+> 原規劃的 T37–T40 拆細成 T37–T43（每個任務 1–3 個檔案），M5 編號順延 3。
+> **執行順序（同一波可平行）**：
+> ① T37、T38、T40、T42 → ② T39（要 T37、T38）、T41（要 T40）、T43（要 T42）→ ③ P09、P10 → ④ T46、T47（P09 開的效能修正，可平行）→ ⑤ P11 最終打包
+> 會改到同一個檔案的任務：`lib.rs` T40 → T41（已是相依關係）。
 
 | # | 標題 | 相依 | 負責 | 狀態 | 備註 |
 |---|---|---|---|---|---|
-| T37 | `PressureBar.tsx`（normal/warning/critical 配色）接進 TopBar | T18 | Pi | ⬜ | |
-| T38 | `EventLog.tsx` + `BottomBar.tsx`（已回收 XX MB）；取代 T35 暫放在 `App.tsx` 底欄的寫法 | T25, T35 | Pi | ⬜ | |
-| T39 | `icon.rs`：`.icns` → PNG data URL + `get_session_icon` | T12 | Pi | ⬜ | 依賴版本由 Planner 指定 |
-| T40 | `SessionCard` 取圖示並快取（失敗用首字母） | T39, T16 | Pi | ⬜ | |
-| P09 | 效能檢查：閒置 CPU < 2%、App 記憶體 < 150 MB；必要時開 fix 任務 | T37–T40 | Planner | ⬜ | |
-| P10 | 收緊 CSP（`tauri.conf.json`） | T40 | Planner | ⬜ | |
-| P11 | `pnpm tauri build` 產出 `.dmg`；提醒 Cat A 外型授權（PIXTA 參考）確認 | P09, P10 | Planner | ⬜ | |
+| T37 | `lib/pressureBars.ts` + 測試 + `PressureBar.tsx`（normal/warning/critical 配色） | T18 | Pi | ✅ | 只建元件 |
+| T38 | `formatClock` + 測試 + `EventLog.tsx`（最新一筆 + 展開面板） | T25 | Pi | ✅ | 只建元件 |
+| T39 | `BottomBar.tsx`；`TopBar` 接 PressureBar；`App` 換成 BottomBar | T37, T38 | Pi | ✅ | 取代 T35 暫放的底欄 |
+| T40 | `icon.rs`：`.icns` → PNG data URL + 6 個測試；加 `icns =0.5.0`、`base64 =0.23.1` | T12 | Pi | ✅ | **Planner 審查**（只讀檔、擋 `..`） |
+| T41 | `get_session_icon` command（只收 session id，路徑由後端快照決定） | T40 | Pi | ✅ | **Planner 審查** |
+| T42 | `api.getSessionIcon` + `state/icons.ts` 快取 hook + 測試 | T26 | Pi | ✅ | |
+| T43 | `SessionCard`、`DragGhost` 顯示圖示（失敗用首字母） | T42（實機要 T41） | Pi | ✅ | |
+| P09 | 效能檢查：閒置 CPU < 2%、App 記憶體 < 150 MB（release build）；必要時開 fix 任務 | T39, T43 | Planner | 🔧 | CPU 超標 → 開 T46、T47；記憶體通過 |
+| P10 | 收緊 CSP（`tauri.conf.json`，`img-src` 要允許 `data:`）+ 實機看圖示 | T41, T43 | Planner | ✅ | |
+| T46 | `ProcTracker`：只把新的／變過的 pid 交給 sysinfo，其他用 `proc_pidinfo` 讀記憶體 | P09 | Pi | ⬜ | **Planner 審查**（exe 必須沿用 sysinfo） |
+| T47 | `CatStage` 閒置時 `setTimeout` 睡到下一次換格；`CatAnimator.msUntilNextFrame()` | P09 | Pi | ⬜ | 可與 T46 平行 |
+| P11 | `pnpm tauri build` 產出 `.dmg`；提醒 Cat A 外型授權（PIXTA 參考）確認 | T46, T47, P10 | Planner | 🟡 | 打包流程已驗證；T46／T47 審完後重打最終版 |
 
 ## M5 — 選做：只吃快取、選單列圖示
 
 | # | 標題 | 相依 | 負責 | 狀態 | 備註 |
 |---|---|---|---|---|---|
-| T41 | `cache.rs`：`get_cache_info` / `trash_cache`（`trash` crate，只移到垃圾桶） | T12 | Pi | ⬜ | Planner 安全審查 |
-| T42 | 卡片右鍵選單「只吃快取」+ 確認流程 | T41, T35 | Pi | ⬜ | |
+| T44 | `cache.rs`：`get_cache_info` / `trash_cache`（`trash` crate，只移到垃圾桶） | T12 | Pi | ⬜ | Planner 安全審查 |
+| T45 | 卡片右鍵選單「只吃快取」+ 確認流程 | T44, T35 | Pi | ⬜ | |
 | P12 | 選單列（tray）圖示：`tauri.conf.json` / capabilities | M4 | Planner | ⬜ | |
 
 ---
@@ -121,3 +132,10 @@
 2026-12-11｜P07｜✅ 完成（Planner）｜`reference/catA.ts` → `src/sprites/catA.ts` 逐位元組複製（SHA-256 `f3f47f72…de7239`）。`catA.test.ts` 18 項：用 Vite `?raw` 匯入比對兩份原始檔（不需要 `@types/node`；已確認改一個字元就會失敗）、28×20、調色盤字元、frames/durations 等長、五個動作與 PRD 格數。另寫 `docs/SPRITES.md`。｜（`src/sprites/` 已隨 M1 commit 一起提交；`SPRITES.md` 與 M2 任務檔併入下一個 commit：`docs(M2): add SPRITES.md and M2 task files (P07, T19–T23)`）
 2026-12-11｜P06｜✅ M1 完成｜Cam 以 `pnpm tauri dev` 實機確認：左欄為本機真實 App、依記憶體排序，頂欄已用／總量與「活動監視器」一致。閒置 CPU 的正式量測併入 M4 的 P09（release build）。｜（併入下一個 docs commit）
 2026-12-11｜T19–T23｜✅ 通過（M2 完成，含 Planner 小修）｜改動都在任務範圍內：只新增 `src/cat/*` 和 `CatStage.tsx`，`App.tsx` 只改了規定的 2 行；`catA.ts` 與 `reference/catA.ts` 用 `cmp` 比對完全相同。`pnpm typecheck`、`pnpm test`（8 個檔案、77 項）、`pnpm build` 都通過。**Planner 小修 2 處**：① T22 `spawn` 原本只抽一次亂數 `r`，vx、vy 共用，結果所有粒子都落在同一條拋物線族上；改回規格的兩次 `random()`（2 行，測試用的是固定亂數，所以抓不到這個問題）。② T19 測試案例 1 用了 `CAT_A_PALETTE`，沒照規格用 `{ K:'#111', W:'#fff' }`，讓測試綁死調色盤；已改回規格。**手動驗收（Pi 沒做，Planner 在瀏覽器實測）**：1200×780 時舞台 880×660、scale 12、DPR 2、`imageSmoothingEnabled=false`，貓腳最底列 = 地面線上緣 559 px；20 秒取樣看到 idle 約每 2.8 秒循環一次，插播在 3.1 s 和 16.9 s（間隔 13.8 s，在 6–15 s 內），播完回到 idle；960×640 時 scale 11，腳底 = 地面線 440 px，有截到伸懶腰畫面；Console 沒有錯誤或 fast refresh 警告。另外確認：Browser pane 在背景時 rAF 只有 2 fps，加上 dt 夾 100 ms，動畫會變慢，這是預期行為。｜`feat(M2): animate Cat A on a pixel-perfect canvas stage with idle interludes (T19–T23)`
+2026-12-11｜T24–T35｜✅ 通過｜Pi 的 21 個檔案和 Planner 在 scratch 寫的參考實作逐檔 `diff`，**完全相同**（`App.tsx` 只多了 T35 規定的 `'0.0 MB'` 寫法和 1 個空行）。沒有範圍外改動，`ipc.rs`／`ipc.ts`／`tauri.conf.json`／capabilities／`catA.ts` 都沒被動過。**安全審查（T32–T34）**：`killer.rs`、`commands.rs`、`lib.rs`、`process/mod.rs` 與參考實作逐位元組相同。後端用自己的最新快照查 session，送 signal 前重讀 pid，重跑 `lock_reason` 和 `belongs_to`；`send_signal` 拒絕 pid ≤ 1 與 > i32::MAX；不可能殺到自己或 root 的行程。`cargo fmt --check` 和 `clippy -D warnings` 都沒有問題，`cargo test` 56/56 連跑 3 次，沒有殘留的 `sleep`。前端 `pnpm typecheck`、`pnpm test`（11 個檔案、98 項）、`pnpm build` 都通過。Pi 的報告都有貼真實輸出。｜`feat(M3): drag sessions onto the cat to terminate them, with confirm dialogs and a safe Rust killer (T24–T35)`
+2026-12-11｜T36｜✅ 完成（Planner 執行）｜使用者指示由 Planner 直接執行。從任務檔取出 3 個程式碼區塊，確認和 scratch 參考實作相同後原樣寫入（`feedFx.ts`、`feedFx.test.ts`、`CatStage.tsx`）；`ParticleSystem.ts`、`catA.ts` 沒動。`pnpm typecheck`、`feedFx.test` 2/2、`pnpm test`（12 個檔案、100 項）、`pnpm build` 都通過。瀏覽器 1200×780 實測：拖 Notion → 確認 → 貓嚼約 1 秒後從嘴巴往左上噴藍色方塊；回收量顯示 385.1 MB，Notion 從清單消失；方塊消失後 2 秒內只重畫 5 次（只剩 idle 換格，沒有每幀重畫）；拖 node → 頭上出現像素問號，約 2 秒後消失；Console 沒有錯誤。｜`feat(M3): make the cat chew, spit cache blocks and look confused when fed (T36)`
+2026-12-11｜P08｜✅ M3 完成（Planner）｜**PRD §7 逐條審查**：① 不可結束名單：`safety.rs` 的 `BLOCKED_NAMES` 七個名稱齊全（大小寫敏感），另外擋 pid ≤ 1、系統路徑（`/System/Library/`、`/usr/libexec/`、`/usr/sbin/`、`/sbin/`）、uid 不是自己的行程（含 root 和讀不到 uid）、TungCat 自己；`killer::plan_kill` 送 signal 前重讀行程、重跑 `lock_reason` 和 `belongs_to`，`send_signal` 拒絕 pid ≤ 1 和 > i32::MAX。② 全專案 grep：沒有 `sudo`、`purge`、`Command::new`（只在測試裡）、刪檔，也沒碰 `/Library`；capabilities 只有 `core:default`。③ 破壞性動作：`terminate` 要先在確認框按「吃掉」，`forceKill` 要在第二個確認框按「強制結束」；兩個對話框預設 focus 都在取消／保留。**實機測試**：用 `pnpm tauri build --debug --bundles app` 打包的 TungCat.app（`tauri dev` 的視窗沒有 bundle id，沒辦法用電腦操作工具控制）。假 App 用自己編的 C 程式包成 `.app`、ad-hoc 簽章：FakeHog（2 個行程，約 420 MB）、FakeStubborn（忽略 SIGTERM，約 200 MB）。直接複製 `/bin/sleep` 會被 macOS 用 SIGKILL 殺掉，所以沒用它。結果：拖 FakeHog 按取消 → 行程都還在；再拖按吃掉 → 2 個行程被 SIGTERM 結束，卡片消失，底欄 423.3 MB，有紀錄；拖 FakeStubborn → 3 秒後跳出「還沒吃完」，行程仍存活 → 按強制結束 → 行程消失，累計 624.9 MB；拖鎖住的 Finder、TungCat 自己 → 拖不動、沒有對話框，Finder 仍在執行。測試結束後假 App 和 debug App 都已關閉並刪除。**未涵蓋**：視窗在背景時截圖抓不到嚼／吐動畫（動畫已在 T36 用瀏覽器驗過）。｜（無程式改動，PLAN.md 併入 T36 commit）
+2026-12-11｜T37–T43｜✅ 通過｜Pi 的 14 個前端檔案和 6 個 Rust 檔案（`icon.rs`、`commands.rs`、`lib.rs`、`Cargo.toml`，以及沒動到的 `killer.rs`、`process/mod.rs`）和 scratch 參考實作逐檔 `diff`，**完全相同**。沒有範圍外改動，`ipc.rs`／`ipc.ts`／`tauri.conf.json`／capabilities／`catA.ts` 都沒被動過。**T40／T41 安全審查**：`icon.rs` 只讀檔，不寫檔、不執行外部程式；`CFBundleIconFile` 空字串、含 `/` 或 `..` 一律拒絕；`.icns` 超過 8 MB 不讀；`get_session_icon` 只收 session id，路徑由後端最新快照的 `bundle_path` 決定，讀檔放在 `spawn_blocking`。`pnpm typecheck`、`pnpm test`（14 個檔案、110 項）、`pnpm build`、`cargo fmt --check`、`clippy -D warnings`、`cargo test` 62/62 都通過。實機（release build）：卡片顯示真的 App 圖示，沒有圖示的用首字母；壓力條、底欄、LOG 按鈕都正常。｜`feat(M4): add pressure bar, event log, bottom bar and real app icons on session cards (T37–T43)`
+2026-12-11｜P10｜✅ 完成（Planner）｜`tauri.conf.json`：`csp` 改成 `default-src 'self'`、`script-src 'self'`、`style-src 'self'`、`img-src 'self' data:`、`font-src 'self'`、`connect-src ipc: http://ipc.localhost`，並禁止 `object-src`、`base-uri`、`form-action`、`frame-src`。另外設 `devCsp`（多允許 `'unsafe-inline'` 樣式和 `ws://localhost:1420`），因為 Tauri 2.13 在 dev 模式會沿用 `csp`，而 Vite dev 會插入 `<style>` 並使用 HMR websocket。程式碼裡沒有 `innerHTML`、`eval`、`cssText`；React 的 `style` 屬性走 CSSOM，不受 `style-src` 限制。release build 實測：App 圖示（data URL）、四個字體、紙紋（data: SVG）、壓力條、貓的 canvas 都正常顯示。｜`chore(M4): tighten CSP for the release build (P10)`
+2026-12-11｜P09｜🔧 CPU 超標，開 T46、T47｜release build，量測 90 秒的 cputime 差值。**記憶體**：footprint 主行程 36–44 MB + WebContent 63–97 MB ≈ 100–136 MB（另有共用的 WebKit GPU 約 25 MB），< 150 MB，通過。**CPU**：視窗被遮住時主行程 2.4%；視窗可見時主行程 3.4–4.6%、WebContent 4.4–4.8%，超標。`sample` 找到兩個原因：① poller 執行緒約 1.7%：sysinfo 0.40 在 macOS 每刷新一個行程都會做兩次 `sysctl(KERN_PROCARGS2)`（`refresh_kind` 擋不掉；約 800 個行程，冷快取下約 20 ms／次）；② `CatStage` 一直用 rAF 每幀喚醒（60–120 Hz），但閒置時畫面每 170–750 ms 才換一格。scratch 參考實作（`ProcTracker` + 閒置 setTimeout）實測：poller 降到 0.26%，主行程 1.34%，WebContent 1.64%；瀏覽器實測換格間隔和 `durations` 誤差 < 10 ms，餵食、強制結束、吐方塊都正常，Console 沒有錯誤。**prototype 過程發現的陷阱**（已寫進 T46）：`proc_pidpath` 回傳解析後的實體路徑（`/System/Volumes/Preboot/Cryptexes/...`），和 sysinfo 的 exe 不同，不能拿來取代，否則 `safety.rs` 的 `/System/Library/` 檢查會失效；判斷行程有沒有 exec 改用 `pbi_comm`。｜（無程式改動；修正在 T46、T47）
+2026-12-11｜P11｜🟡 打包流程已驗證｜`pnpm tauri build` 約 35 秒產出 `TungCat.app`（3.6 MB）和 `TungCat_0.1.0_aarch64.dmg`（1.9 MB）。`hdiutil verify` 通過；掛載後有 `TungCat.app` 和 `Applications` 捷徑，bundle id `app.tungcat.desktop`。簽章是 ad-hoc（沒有 Developer ID、沒有公證），所以別台 Mac 下載後 Gatekeeper 會擋，要右鍵 → 打開，或在「系統設定 → 隱私權與安全性」允許。**提醒**：Cat A 外型原本參考 PIXTA 圖庫圖片，對外發佈前要確認授權，或把外型改到不再是原圖的複製（PRD §5）。T46／T47 審完後重打最終版。｜—

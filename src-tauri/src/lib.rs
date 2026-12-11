@@ -1,6 +1,8 @@
 pub mod commands;
 pub mod error;
+pub mod icon;
 pub mod ipc;
+pub mod killer;
 pub mod memory;
 pub mod poller;
 pub mod process;
@@ -25,7 +27,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             commands::get_snapshot,
-            commands::set_poll_interval
+            commands::set_poll_interval,
+            commands::terminate_session,
+            commands::force_kill_session,
+            commands::get_session_icon
         ])
         .run(tauri::generate_context!())
         .expect("error while running TungCat");

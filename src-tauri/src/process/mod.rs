@@ -39,6 +39,30 @@ pub fn refresh_and_collect(sys: &mut System) -> Vec<ProcInfo> {
         .collect()
 }
 
+/// 只讀指定的 pid，**每次都重新讀** exe 與 uid（給 killer 用，不信任快取）。
+/// 已經不存在的 pid 不會出現在回傳裡。順序不保證。
+pub fn read_procs(pids: &[u32]) -> Vec<ProcInfo> {
+    let Ok(mut sys) = System::new_with_specifics(sysinfo::RefreshKind::nothing()) else {
+        return Vec::new();
+    };
+    let wanted: Vec<sysinfo::Pid> = pids.iter().map(|&p| sysinfo::Pid::from_u32(p)).collect();
+    let kind = ProcessRefreshKind::nothing()
+        .with_memory()
+        .with_exe(UpdateKind::Always)
+        .with_user(UpdateKind::Always);
+    sys.refresh_processes_specifics(ProcessesToUpdate::Some(&wanted), true, kind);
+    sys.processes()
+        .values()
+        .map(|p| ProcInfo {
+            pid: p.pid().as_u32(),
+            name: p.name().to_string_lossy().into_owned(),
+            exe: p.exe().map(|e| e.to_path_buf()),
+            uid: p.user_id().map(|u| **u),
+            memory_bytes: p.memory(),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

@@ -3,6 +3,9 @@ import { useSnapshotListener } from './hooks/useSnapshotListener';
 import { TopBar } from './components/TopBar';
 import { SessionList } from './components/SessionList';
 import { CatStage } from './components/CatStage';
+import { BottomBar } from './components/BottomBar';
+import { DragGhost } from './components/DragGhost';
+import { FeedFlow } from './components/FeedFlow';
 
 export default function App(): React.JSX.Element {
   useSnapshotListener();
@@ -19,12 +22,10 @@ export default function App(): React.JSX.Element {
         <div className="absolute left-0 right-0 bottom-[15%] border-t-2 border-ink" />
       </section>
 
-      {/* 底欄 */}
-      <footer className="col-span-2 flex items-center gap-4 px-4 bg-paper border-t-2 border-ink">
-        <span className="font-mono text-meta uppercase">Reclaimed</span>
-        <span className="font-display text-figure whitespace-nowrap">0.0 MB</span>
-        <span className="ml-auto font-mono text-meta uppercase text-ink-soft">Log · 事件紀錄會出現在這裡</span>
-      </footer>
+      <BottomBar />
+
+      <DragGhost />
+      <FeedFlow />
     </div>
   );
 }
